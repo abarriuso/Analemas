@@ -8,11 +8,18 @@
 
 La ecuación del tiempo, el analema solar, los bucles retrógrados de los planetas y el pentagrama de Venus, calculados con un pequeño motor de efemérides escrito desde cero y contrastado con NASA/JPL Horizons. JavaScript sin dependencias ni compilación, dibujado con Canvas 2D.
 
-**[→ Ver en vivo (español)](https://abarriuso.github.io/Analemas/es/)** · [Versión en inglés](https://abarriuso.github.io/Analemas/)
+**[→ Ver en vivo](https://abarriuso.github.io/Analemas/es/)** · [Versión en inglés](https://abarriuso.github.io/Analemas/) · [El motor](#el-motor) · [Validación](#validación) · [Créditos](#créditos)
 
-| Escritorio | Móvil |
-|:---:|:---:|
-| ![Analemas en escritorio](docs/screenshots/Analemas-desktop.png) | ![Analemas en móvil](docs/screenshots/Analemas-mobile.png) |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/solar-es.jpg" alt="El analema solar de 2026 completo, con la ecuación del tiempo y los datos del día"><br><b>Analema solar</b>: el año entero, día a día, con la ecuación del tiempo</td>
+    <td width="50%" valign="top"><img src="docs/screenshots/planets-es.jpg" alt="El bucle retrógrado de Marte en la oposición de febrero de 2027, desde arriba y en el cielo"><br><b>Bucles retrógrados</b>: Marte en 2027, desde arriba y en el cielo</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/venus-es.jpg" alt="El pentagrama que dibujan las conjunciones de Venus en ocho años"><br><b>El pentagrama de Venus</b>: un ciclo de ocho años</td>
+    <td width="50%" valign="top"><img src="docs/screenshots/home-es.jpg" alt="La portada, con la posición del Sol de hoy sobre el analema"><br><b>Portada</b>: dónde está hoy el Sol en su analema</td>
+  </tr>
+</table>
 
 ## Qué se puede hacer
 

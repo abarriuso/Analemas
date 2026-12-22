@@ -8,11 +8,18 @@
 
 The equation of time, the solar analemma, the retrograde loops of the planets and the pentagram of Venus, computed by a small ephemeris engine written from scratch and checked against NASA/JPL Horizons. Dependency-free JavaScript with no build step, drawn with Canvas 2D.
 
-**[→ Live demo](https://abarriuso.github.io/Analemas/)** · [Spanish version](https://abarriuso.github.io/Analemas/es/)
+**[→ Live demo](https://abarriuso.github.io/Analemas/)** · [Spanish version](https://abarriuso.github.io/Analemas/es/) · [The engine](#the-engine) · [Validation](#validation) · [Credits](#credits)
 
-| Desktop | Mobile |
-|:---:|:---:|
-| ![Analemmas on desktop](docs/screenshots/Analemas-desktop.png) | ![Analemmas on mobile](docs/screenshots/Analemas-mobile.png) |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/solar.jpg" alt="The whole solar analemma of 2026, with the equation of time and the figures of the day"><br><b>Solar analemma</b>: the whole year, day by day, with the equation of time</td>
+    <td width="50%" valign="top"><img src="docs/screenshots/planets.jpg" alt="The retrograde loop of Mars at the opposition of February 2027, from above and on the sky"><br><b>Retrograde loops</b>: Mars in 2027, from above and on the sky</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/venus.jpg" alt="The pentagram drawn by the conjunctions of Venus over eight years"><br><b>The pentagram of Venus</b>: one eight-year cycle</td>
+    <td width="50%" valign="top"><img src="docs/screenshots/home.jpg" alt="The home page, with today's position of the Sun on the analemma"><br><b>Home page</b>: where the Sun is on its analemma today</td>
+  </tr>
+</table>
 
 ## What you can do with it
 
