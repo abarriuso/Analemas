@@ -31,3 +31,10 @@ overrides:
   # minimatch 3 no está afectado y no se toca.
   # Dic. 2026: GHSA-cf2h-pxjq-68xw y GHSA-hqmv-qgp3-jx75 afectan hasta la 11.0.7.
   minimatch@>=7.0.0 <11.0.8: ^11.0.8
+  # Dic. 2026: cross-spawn (GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh), vía eslint.
+  # Parche dentro de la misma major.
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  # Dic. 2026: semver 7 (GHSA-rfgr-cjwv-66j6), vía html-validate, y
+  # postcss-selector-parser (GHSA-67xj-gfww-g738), vía stylelint. Misma major.
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  postcss-selector-parser@>=7.0.0 <7.1.8: ^7.1.8
