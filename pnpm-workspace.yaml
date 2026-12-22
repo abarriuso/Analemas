@@ -29,4 +29,5 @@ overrides:
   # piden eslint 10 y @eslint/config-array no lo recibe. Se sube de major
   # (excepción al criterio de arriba); lint y test se comprobaron igual.
   # minimatch 3 no está afectado y no se toca.
-  minimatch@>=7.0.0 <11.0.1: ^11.0.2
+  # Dic. 2026: GHSA-cf2h-pxjq-68xw y GHSA-hqmv-qgp3-jx75 afectan hasta la 11.0.7.
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
