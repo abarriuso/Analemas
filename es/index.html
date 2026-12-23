@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Analemas — Del reloj de sol al pentagrama de Venus</title>
+  <title>Analemas: del reloj de sol al pentagrama de Venus</title>
   <meta name="description"
     content="La ecuación del tiempo, el analema solar, los bucles retrógrados de los planetas y el pentagrama de Venus, calculados con un pequeño motor de efemérides validado con NASA/JPL Horizons.">
   <link rel="canonical" href="https://abarriuso.github.io/Analemas/es/">
@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
   <meta property="og:url" content="https://abarriuso.github.io/Analemas/es/">
-  <meta property="og:title" content="Analemas — Del reloj de sol al pentagrama de Venus">
+  <meta property="og:title" content="Analemas: del reloj de sol al pentagrama de Venus">
   <meta property="og:description" content="La ecuación del tiempo, los bucles retrógrados y el pentagrama de Venus, calculados con un motor de efemérides validado con NASA/JPL.">
   <meta property="og:image" content="https://abarriuso.github.io/Analemas/assets/preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -61,8 +61,8 @@
     <p class="hero-desc">
       Un reloj de sol coincide con la hora solar media solo cuatro días al año. El resto del tiempo el Sol se
       adelanta hasta 16 minutos o se retrasa hasta 14, y su posición al mediodía dibuja un 8. Esta página calcula
-      esa curva con un pequeño motor de efemérides y lleva la misma mecánica hasta los bucles retrógrados de los
-      planetas y el pentagrama de Venus.
+      esa curva, los bucles retrógrados de los planetas y el pentagrama de Venus con un pequeño motor de
+      efemérides.
     </p>
     <p class="hero-today" id="hero-today"></p>
   </section>
@@ -76,22 +76,21 @@
         <p>Un <strong>analema</strong> es la curva cerrada que traza la posición aparente de un cuerpo celeste cuando se
           observa desde la superficie de un planeta a la <em>misma hora solar media</em> durante un ciclo orbital
           completo. La palabra procede del griego ἀνάλημμα («soporte», «pedestal»); en la Antigüedad designaba una
-          construcción geométrica para relojes de sol descrita por Vitruvio, y su acepción astronómica moderna —la
-          curva en «8»— no se generalizó hasta el siglo XVIII (Sawyer, 1994). El fundamento físico de la curva, la
-          ecuación del tiempo, fue tabulado con rigor por primera vez por Flamsteed (1672); su historia y cálculo
-          modernos están revisados en Hughes, Yallop y Hohenkerk (1989).</p>
-        <p>La forma resultante es la <strong>suma de dos efectos físicos</strong> que actúan a la vez. Si ambos
-          fuesen nulos, el analema degeneraría en un punto.</p>
+          construcción geométrica para relojes de sol descrita por Vitruvio, y el sentido astronómico actual (la
+          curva en «8») no se generalizó hasta el siglo XVIII (Sawyer, 1994). La curva se explica con la ecuación
+          del tiempo, que Flamsteed (1672) fue el primero en tabular con rigor. Hughes, Yallop y Hohenkerk (1989)
+          repasan su historia y su cálculo moderno.</p>
+        <p>Su forma es la <strong>suma de dos efectos físicos</strong>. Sin ellos, el analema sería un punto.</p>
       </div>
       <div class="two-col">
         <div class="icard">
-          <h3>Efecto I — Excentricidad orbital</h3>
+          <h3>Efecto I: excentricidad orbital</h3>
           <p>Las órbitas son elipses con el Sol en un foco (1.ª ley de Kepler). Por la 2.ª ley (ley de las áreas), el
             planeta avanza más rápido en el perihelio y más lento en el afelio. Esta velocidad no uniforme hace que el
             Sol «llegue» tarde o temprano respecto a un reloj de tiempo uniforme (Meeus, 1998, pp. 183–185).</p>
         </div>
         <div class="icard">
-          <h3>Efecto II — Oblicuidad axial</h3>
+          <h3>Efecto II: oblicuidad axial</h3>
           <p>El eje de rotación está inclinado respecto al plano orbital (oblicuidad ε). Esta inclinación hace que la
             proyección del movimiento solar sobre el ecuador celeste sea no uniforme a lo largo del año y genera la
             componente norte–sur del analema. La contribución E<sub>obl</sub>(λ) se anula en equinoccios y
@@ -118,7 +117,7 @@
           independientes (Duffett-Smith, 1990; Hughes et al., 1989; Meeus, 1998, cap. 28):</p>
       </div>
       <div class="fbox">
-        <div class="fbox-ttl">Ecuación del tiempo — descomposición en series</div>
+        <div class="fbox-ttl">Ecuación del tiempo: descomposición en series</div>
         <div class="fline"><span class="v">E</span>(t) = <span class="v">E</span><sub>exc</sub>(t) + <span
             class="v">E</span><sub>obl</sub>(t)</div>
         <div class="fline"><span class="v">E</span><sub>exc</sub> = −(2<span
@@ -139,13 +138,13 @@
         </div>
       </div>
       <div class="prose">
-        <p>La simulación no se queda en la serie. Calcula E a partir de su definición, el ángulo horario del Sol
-          aparente en Greenwich menos el tiempo solar medio, con el ángulo de rotación terrestre y el polinomio del
-          tiempo sidéreo IAU 2006 (Petit &amp; Luzum, 2010); la serie se conserva para mostrar los dos efectos por
-          separado, y ambas coinciden con un error menor de un segundo.</p>
+        <p>La simulación calcula E a partir de su definición: el ángulo horario del Sol aparente en Greenwich menos
+          el tiempo solar medio, con el ángulo de rotación terrestre y el polinomio del tiempo sidéreo IAU 2006
+          (Petit &amp; Luzum, 2010). La serie solo se usa para mostrar los dos efectos por separado. Entre un
+          cálculo y otro hay menos de un segundo de diferencia.</p>
       </div>
       <div class="fbox">
-        <div class="fbox-ttl">Ecuación de Kepler — solución Newton-Raphson</div>
+        <div class="fbox-ttl">Ecuación de Kepler: solución Newton-Raphson</div>
         <div class="fline"><span class="v">E</span> − <span class="v">e</span>·sin(<span class="v">E</span>) = <span
             class="v">M</span><span class="c">← E = anomalía excéntrica; |ΔE| &lt; 10⁻¹²</span></div>
         <div class="fline"><span class="v">r</span> = <span class="v">a</span>(1−<span class="v">e</span>²) / (1 + <span
@@ -325,8 +324,8 @@
         <p>Vistos desde la Tierra, los planetas suelen avanzar hacia el este entre las estrellas. Alrededor de la
           <strong>oposición</strong> (planetas exteriores) o de la <strong>conjunción inferior</strong> (Mercurio y
           Venus) se detienen, retroceden hacia el oeste durante semanas o meses y luego siguen: un
-          <strong>bucle retrógrado</strong>. Al planeta no le pasa nada; es la Tierra, que lo adelanta o es
-          adelantada por el carril interior (Meeus, 1998, cap. 36).</p>
+          <strong>bucle retrógrado</strong>. Es un efecto de perspectiva: se ve cuando la Tierra adelanta a un
+          planeta exterior, o cuando Mercurio o Venus adelantan a la Tierra (Meeus, 1998, cap. 36).</p>
         <p>La animación muestra las dos vistas a la vez. A la izquierda, las órbitas vistas desde arriba, con la línea
           de visión que va de la Tierra al planeta; a la derecha, hacia dónde apunta esa línea en el cielo, con el
           tramo retrógrado en rojo entre los dos puntos estacionarios S1 y S2. Cada evento es real, entre 1800 y 2050,
@@ -454,7 +453,7 @@
           <div class="prose">
             <p>En lugar de una figura en «8», las cinco conjunciones inferiores de Venus en un ciclo de ~8 años
               dibujan sobre el zodíaco un <strong>pentagrama aproximado</strong> (Aveni, 2001). La figura
-              <strong>no es perfecta ni se cierra</strong>: procede de una casi-resonancia orbital
+              <strong>no llega a cerrarse</strong>, porque sale de una casi-resonancia orbital
               (períodos: Bretagnon &amp; Simon, 1986; Williams, 2025):</p>
           </div>
           <div class="fbox">
@@ -466,9 +465,9 @@
           </div>
           <div class="prose">
             <p>Cada conjunción inferior ocurre de media ≈ <strong>215.5° más adelante</strong> en longitud eclíptica
-              (≡ 144.5° hacia atrás): al unirlas en orden cronológico emerge la estrella {5/2}, con los cinco
-              vértices separados ≈ 72°. Pero la sexta conjunción no coincide con la primera: cae ≈ 2.3° por detrás,
-              de modo que el pentagrama no se cierra y da una vuelta completa en ≈ 1 250 años. Al completar el
+              (≡ 144.5° hacia atrás). Al unirlas en orden cronológico sale la estrella {5/2}, con los cinco
+              vértices separados ≈ 72°. La sexta conjunción cae ≈ 2.3° por detrás de la primera, así que el
+              pentagrama va girando y da una vuelta completa en ≈ 1 250 años. Al completar el
               ciclo, el marcador rojo señala la sexta conjunción. Vistas desde arriba, esas mismas cinco fechas
               marcan cinco puntos de la órbita terrestre, y la línea Tierra–Venus dibuja una rosa de cinco pétalos.</p>
           </div>
@@ -485,7 +484,7 @@
             <p>Las observaciones sistemáticas de Venus más antiguas que se conservan proceden de Mesopotamia: la
               «tablilla de Venus de Ammisaduqa» registra sus ortos y ocasos helíacos y se atribuye al s. XVII
               a.&nbsp;C. (Hunger &amp; Pingree, 1999). La tabla de Venus del Códice de Dresde maya (ca. s. XI–XIII)
-              abarca 65 períodos sinódicos —unos 104 años— con un valor canónico de 584 días y mecanismos de
+              abarca 65 períodos sinódicos (unos 104 años) con un valor canónico de 584 días y mecanismos de
               corrección del error acumulado (Aveni, 2001; Bricker &amp; Bricker, 2011). La relación
               2920 = 8 × 365 = 5 × 584 días estaba integrada en el calendario maya.</p>
           </div>
@@ -604,8 +603,8 @@
       <div class="hbox">
         <h3>Cuerpos menores y exoplanetas</h3>
         <p>Plutón (e = 0.249, ε ≈ 122.5°; Williams, 2025) generaría uno de los analemas más complejos. En exoplanetas
-          con e &gt; 0.3 y oblicuidades arbitrarias, los patrones de insolación y los analemas asociados se apartan
-          radicalmente del caso terrestre (Dobrovolskis, 2013; Heller et al., 2011).</p>
+          con e &gt; 0.3 y oblicuidades arbitrarias, los patrones de insolación y los analemas se parecen poco a
+          los de la Tierra (Dobrovolskis, 2013; Heller et al., 2011).</p>
       </div>
     </div>
   </section>

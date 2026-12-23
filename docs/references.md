@@ -1,4 +1,4 @@
-# References — Analemmas
+# References for Analemmas
 
 Reviewed bibliography for the **Analemmas** project. It follows APA 7th edition; DOIs are given as `https://doi.org/...` links where they exist. Web sources are cited with their institutional or named author and their last-updated date when one is available.
 

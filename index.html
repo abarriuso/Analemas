@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Analemmas — From the sundial to the pentagram of Venus</title>
+  <title>Analemmas: from the sundial to the pentagram of Venus</title>
   <meta name="description"
     content="The equation of time, the solar analemma, the retrograde loops of the planets and the pentagram of Venus, computed by a small ephemeris engine validated against NASA/JPL Horizons.">
   <link rel="canonical" href="https://abarriuso.github.io/Analemas/">
@@ -19,7 +19,7 @@
   <meta property="og:locale" content="en_GB">
   <meta property="og:locale:alternate" content="es_ES">
   <meta property="og:url" content="https://abarriuso.github.io/Analemas/">
-  <meta property="og:title" content="Analemmas — From the sundial to the pentagram of Venus">
+  <meta property="og:title" content="Analemmas: from the sundial to the pentagram of Venus">
   <meta property="og:description" content="The equation of time, retrograde loops and the pentagram of Venus, computed by an ephemeris engine validated against NASA/JPL.">
   <meta property="og:image" content="https://abarriuso.github.io/Analemas/assets/preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -61,9 +61,8 @@
     <h1 class="hero-title">Analemmas</h1>
     <p class="hero-desc">
       A sundial agrees with mean solar time on only four days a year. The rest of the time the Sun runs up to
-      16 minutes ahead or 14 behind, and its noon position draws a figure eight. This page computes that curve
-      with a small ephemeris engine and follows the same mechanics to the retrograde loops of the planets and the
-      pentagram of Venus.
+      16 minutes ahead or 14 behind, and its noon position draws a figure eight. This page computes that curve,
+      the retrograde loops of the planets and the pentagram of Venus with a small ephemeris engine.
     </p>
     <p class="hero-today" id="hero-today"></p>
   </section>
@@ -77,22 +76,22 @@
         <p>An <strong>analemma</strong> is the closed curve traced by the apparent position of a celestial body when
           it is observed from a planet's surface at the <em>same mean solar time</em> over a full orbital cycle. The
           word comes from the Greek ἀνάλημμα ("support", "pedestal"); in antiquity it named a geometric construction
-          for sundials described by Vitruvius, and its modern astronomical sense —the figure-eight curve— only became
-          common in the 18th century (Sawyer, 1994). The physical basis of the curve, the equation of time, was first
-          tabulated rigorously by Flamsteed (1672); its history and modern computation are reviewed in Hughes, Yallop
-          and Hohenkerk (1989).</p>
-        <p>The resulting shape is the <strong>sum of two physical effects</strong> acting at once. If both were zero,
-          the analemma would shrink to a point.</p>
+          for sundials described by Vitruvius, and today's astronomical sense (the figure-eight curve) only became
+          common in the 18th century (Sawyer, 1994). The curve is explained by the equation of time, which Flamsteed
+          (1672) was the first to tabulate rigorously. Hughes, Yallop and Hohenkerk (1989) review its history and how
+          it is computed today.</p>
+        <p>Its shape is the <strong>sum of two physical effects</strong>. Without them, the analemma would be a
+          point.</p>
       </div>
       <div class="two-col">
         <div class="icard">
-          <h3>Effect I — Orbital eccentricity</h3>
+          <h3>Effect I: orbital eccentricity</h3>
           <p>Orbits are ellipses with the Sun at one focus (Kepler's 1st law). By the 2nd law (the law of areas), a
             planet moves faster at perihelion and slower at aphelion. This uneven speed makes the Sun "arrive" late or
             early compared with a clock that keeps uniform time (Meeus, 1998, pp. 183–185).</p>
         </div>
         <div class="icard">
-          <h3>Effect II — Axial obliquity</h3>
+          <h3>Effect II: axial obliquity</h3>
           <p>The rotation axis is tilted with respect to the orbital plane (obliquity ε). The tilt makes the
             projection of the Sun's motion onto the celestial equator uneven through the year and produces the
             north–south component of the analemma. The contribution E<sub>obl</sub>(λ) vanishes at the equinoxes and
@@ -118,7 +117,7 @@
           (Duffett-Smith, 1990; Hughes et al., 1989; Meeus, 1998, chap. 28):</p>
       </div>
       <div class="fbox">
-        <div class="fbox-ttl">Equation of time — series expansion</div>
+        <div class="fbox-ttl">Equation of time: series expansion</div>
         <div class="fline"><span class="v">E</span>(t) = <span class="v">E</span><sub>exc</sub>(t) + <span
             class="v">E</span><sub>obl</sub>(t)</div>
         <div class="fline"><span class="v">E</span><sub>exc</sub> = −(2<span
@@ -139,13 +138,13 @@
         </div>
       </div>
       <div class="prose">
-        <p>The simulation does not stop at the series. It computes E from its definition, the Greenwich hour angle of
-          the apparent Sun minus mean solar time, with the Earth rotation angle and the IAU 2006 sidereal-time
-          polynomial (Petit &amp; Luzum, 2010); the series is kept to show the two effects apart, and both agree to
-          within one second.</p>
+        <p>The simulation computes E from its definition: the Greenwich hour angle of the apparent Sun minus mean
+          solar time, with the Earth rotation angle and the IAU 2006 sidereal-time polynomial (Petit &amp; Luzum,
+          2010). The series is only used to show the two effects separately. The two calculations differ by less than
+          one second.</p>
       </div>
       <div class="fbox">
-        <div class="fbox-ttl">Kepler's equation — Newton-Raphson solution</div>
+        <div class="fbox-ttl">Kepler's equation: Newton-Raphson solution</div>
         <div class="fline"><span class="v">E</span> − <span class="v">e</span>·sin(<span class="v">E</span>) = <span
             class="v">M</span><span class="c">← E = eccentric anomaly; |ΔE| &lt; 10⁻¹²</span></div>
         <div class="fline"><span class="v">r</span> = <span class="v">a</span>(1−<span class="v">e</span>²) / (1 + <span
@@ -324,8 +323,9 @@
       <div class="prose">
         <p>Seen from Earth, a planet usually drifts eastwards among the stars. Around <strong>opposition</strong>
           (the outer planets) or <strong>inferior conjunction</strong> (Mercury and Venus) it stops, backs westwards
-          for weeks or months and then carries on: a <strong>retrograde loop</strong>. Nothing happens to the planet;
-          it is the Earth overtaking it, or being overtaken, on the inside lane (Meeus, 1998, chap. 36).</p>
+          for weeks or months and then carries on: a <strong>retrograde loop</strong>. It is an effect of
+          perspective, seen when the Earth overtakes an outer planet, or when Mercury or Venus overtakes the Earth
+          (Meeus, 1998, chap. 36).</p>
         <p>The animation shows both views at once. On the left, the orbits seen from above, with the line of sight
           from the Earth through the planet; on the right, where that line points on the sky, with the retrograde
           stretch in red between the two stationary points S1 and S2. Every event is a real one between 1800 and 2050,
@@ -451,8 +451,8 @@
         <div>
           <div class="prose">
             <p>Instead of a figure eight, the five inferior conjunctions of Venus in a ~8-year cycle draw an
-              <strong>approximate pentagram</strong> on the zodiac (Aveni, 2001). The figure <strong>is neither perfect
-              nor closed</strong>: it comes from a near orbital resonance (periods: Bretagnon &amp; Simon, 1986;
+              <strong>approximate pentagram</strong> on the zodiac (Aveni, 2001). The figure <strong>never quite
+              closes</strong>, because it comes from a near orbital resonance (periods: Bretagnon &amp; Simon, 1986;
               Williams, 2025):</p>
           </div>
           <div class="fbox">
@@ -464,9 +464,9 @@
           </div>
           <div class="prose">
             <p>Each inferior conjunction happens on average ≈ <strong>215.5° further on</strong> in ecliptic longitude
-              (≡ 144.5° back): joining them in chronological order gives the {5/2} star, with its five vertices
-              ≈ 72° apart. But the sixth conjunction does not land on the first: it falls ≈ 2.3° behind, so the
-              pentagram does not close and turns a full circle in ≈ 1 250 years. When the cycle completes, the red
+              (≡ 144.5° back). Joining them in chronological order gives the {5/2} star, with its five vertices
+              ≈ 72° apart. The sixth conjunction falls ≈ 2.3° behind the first, so the pentagram slowly turns and
+              goes full circle in ≈ 1 250 years. When the cycle completes, the red
               marker shows the sixth conjunction. Seen from above, the same five dates mark five points of the
               Earth's orbit, and the Earth–Venus line sweeps out a five-petalled rose.</p>
           </div>
@@ -483,7 +483,7 @@
             <p>The oldest surviving systematic observations of Venus come from Mesopotamia: the "Venus tablet of
               Ammisaduqa" records its heliacal risings and settings and is dated to the 17th century BCE (Hunger
               &amp; Pingree, 1999). The Venus table of the Maya Dresden Codex (c. 11th–13th century) spans 65 synodic
-              periods —about 104 years— with a canonical value of 584 days and ways of correcting the accumulated
+              periods (about 104 years) with a canonical value of 584 days and ways of correcting the accumulated
               error (Aveni, 2001; Bricker &amp; Bricker, 2011). The relation 2920 = 8 × 365 = 5 × 584 days was built
               into the Maya calendar.</p>
           </div>
@@ -602,8 +602,8 @@
       <div class="hbox">
         <h3>Minor bodies and exoplanets</h3>
         <p>Pluto (e = 0.249, ε ≈ 122.5°; Williams, 2025) would produce one of the most complex analemmas. On
-          exoplanets with e &gt; 0.3 and arbitrary obliquities, insolation patterns and their analemmas depart
-          radically from the terrestrial case (Dobrovolskis, 2013; Heller et al., 2011).</p>
+          exoplanets with e &gt; 0.3 and arbitrary obliquities, insolation patterns and analemmas look little like
+          the Earth's (Dobrovolskis, 2013; Heller et al., 2011).</p>
       </div>
     </div>
   </section>
