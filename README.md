@@ -6,7 +6,7 @@
 
 **English** · [Español](README.es.md)
 
-The equation of time, the solar analemma, the retrograde loops of the planets and the pentagram of Venus, computed by a small ephemeris engine written from scratch and checked against NASA/JPL Horizons. Dependency-free JavaScript with no build step, drawn with Canvas 2D.
+A website that draws the solar analemma, the equation of time, the retrograde loops of the planets and the pentagram of Venus. The positions come from its own ephemeris engine, checked against NASA/JPL Horizons data. It is JavaScript with Canvas 2D, with no dependencies and no build step.
 
 **[→ Live demo](https://abarriuso.github.io/Analemas/)** · [Spanish version](https://abarriuso.github.io/Analemas/es/) · [The engine](#the-engine) · [Validation](#validation) · [Credits](#credits)
 
@@ -120,7 +120,7 @@ The analemma is a classic subject and there are other open-source tools about it
 | [benlansdell/analemma](https://github.com/benlansdell/analemma) (three.js, 2023) | 3D solar system to explore the equation of time |
 | [russellgoyder/analemma](https://github.com/russellgoyder/analemma) (Python, 2023) | Package for analemmas and sundials on Earth or any planet |
 
-What sets this one apart: an ephemeris pipeline (IAU precession and nutation, light-time, aberration, the Moon) checked against JPL Horizons on every push, real dates from 1800 to 2050, and the retrograde loops and the pentagram of Venus, which none of the projects above covers.
+This project adds the retrograde loops and the pentagram of Venus, which none of the projects above covers, and uses real dates from 1800 to 2050. The calculation includes IAU precession and nutation, light-time, aberration and the Moon, and is compared with JPL Horizons on every push.
 
 ## Credits
 

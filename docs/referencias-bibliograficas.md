@@ -1,4 +1,4 @@
-# Referencias bibliográficas — Analemas
+# Referencias bibliográficas de Analemas
 
 Bibliografía canónica revisada para el proyecto **Analemas**. La normalización sigue APA 7.ª edición; los DOI se expresan como enlaces `https://doi.org/...` cuando existen. Las fuentes web se citan con autor institucional/autor identificado y fecha de actualización cuando ésta está disponible.
 

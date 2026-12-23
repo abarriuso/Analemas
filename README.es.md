@@ -6,7 +6,7 @@
 
 [English](README.md) · **Español**
 
-La ecuación del tiempo, el analema solar, los bucles retrógrados de los planetas y el pentagrama de Venus, calculados con un pequeño motor de efemérides escrito desde cero y contrastado con NASA/JPL Horizons. JavaScript sin dependencias ni compilación, dibujado con Canvas 2D.
+Una web que dibuja el analema solar, la ecuación del tiempo, los bucles retrógrados de los planetas y el pentagrama de Venus. Las posiciones las calcula un motor de efemérides propio, comprobado con datos de NASA/JPL Horizons. Es JavaScript con Canvas 2D, sin dependencias ni compilación.
 
 **[→ Ver en vivo](https://abarriuso.github.io/Analemas/es/)** · [Versión en inglés](https://abarriuso.github.io/Analemas/) · [El motor](#el-motor) · [Validación](#validación) · [Créditos](#créditos)
 
@@ -120,7 +120,7 @@ El analema es un tema clásico y existen otras herramientas de código abierto s
 | [benlansdell/analemma](https://github.com/benlansdell/analemma) (three.js, 2023) | Sistema solar en 3D para explorar la ecuación del tiempo |
 | [russellgoyder/analemma](https://github.com/russellgoyder/analemma) (Python, 2023) | Paquete de analemas y relojes de sol en la Tierra o en cualquier planeta |
 
-Lo que distingue a este: una cadena de cálculo de efemérides (precesión y nutación IAU, tiempo de luz, aberración, la Luna) contrastada con JPL Horizons en cada push, fechas reales de 1800 a 2050, y los bucles retrógrados y el pentagrama de Venus, que ninguno de los anteriores trata.
+Este proyecto añade los bucles retrógrados y el pentagrama de Venus, que ninguno de los anteriores trata, y usa fechas reales de 1800 a 2050. El cálculo incluye precesión y nutación IAU, tiempo de luz, aberración y la Luna, y se compara con JPL Horizons en cada push.
 
 ## Créditos
 
