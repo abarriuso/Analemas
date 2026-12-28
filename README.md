@@ -33,7 +33,7 @@ A website that draws the solar analemma, the equation of time, the retrograde lo
 `astro.js` turns a date into apparent geocentric positions the way an ephemeris does, but with Keplerian elements instead of numerical integration:
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Keplerian elements<br/>+ secular rates<br/>(JPL, 1800–2050)"] --> B["Kepler's equation<br/>Newton-Raphson"]
   B --> C["Heliocentric xyz<br/>J2000 ecliptic"]
   C --> D["Geocentric<br/>Earth = EMB − Moon/82.3<br/>light-time"]

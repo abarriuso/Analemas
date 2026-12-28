@@ -27,12 +27,15 @@
       above: 'VISTO DESDE ARRIBA · eclíptica J2000',
       skyEcl: 'VISTO DESDE LA TIERRA · eclíptica verdadera de la fecha',
       skyEqu: 'VISTO DESDE LA TIERRA · ecuador verdadero de la fecha',
+      skyEclShort: 'DESDE LA TIERRA · eclíptica verdadera',
+      skyEquShort: 'DESDE LA TIERRA · ecuador verdadero',
+      west: 'O',
       toward: n => `hacia ${n}`,
       stretch: k => `escala vertical ×${k}`,
       loopTitle: (n, ev, date) => `${n.toUpperCase()} · ${ev.toLowerCase()} ${date}`,
       venusTitle: 'PENTAGRAMA DE VENUS',
       venusAbove: 'VISTO DESDE ARRIBA · línea Tierra–Venus cada 3 días',
-      venusDrift: d => `6.ª conjunción: Δλ = ${d}°, la estrella no cierra`,
+      venusDrift: d => [`6.ª conjunción: Δλ = ${d}°,`, 'la estrella no cierra'],
       cycle: (a, b) => `Ciclo ${a}–${b}`,
       evening: 'Lucero vespertino (al este del Sol)', morning: 'Lucero matutino (al oeste del Sol)',
       months: ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'],
@@ -66,12 +69,15 @@
       above: 'SEEN FROM ABOVE · J2000 ecliptic',
       skyEcl: 'SEEN FROM EARTH · true ecliptic of date',
       skyEqu: 'SEEN FROM EARTH · true equator of date',
+      skyEclShort: 'FROM EARTH · true ecliptic of date',
+      skyEquShort: 'FROM EARTH · true equator of date',
+      west: 'W',
       toward: n => `towards ${n}`,
       stretch: k => `vertical scale ×${k}`,
       loopTitle: (n, ev, date) => `${n.toUpperCase()} · ${ev.toLowerCase()} ${date}`,
       venusTitle: 'PENTAGRAM OF VENUS',
       venusAbove: 'SEEN FROM ABOVE · Earth–Venus line every 3 days',
-      venusDrift: d => `6th conjunction: Δλ = ${d}°, the star does not close`,
+      venusDrift: d => [`6th conjunction: Δλ = ${d}°,`, 'the star does not close'],
       cycle: (a, b) => `Cycle ${a}–${b}`,
       evening: 'Evening star (east of the Sun)', morning: 'Morning star (west of the Sun)',
       months: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
@@ -118,7 +124,7 @@
     grid: 'rgba(170,185,210,0.07)',
     axis: 'rgba(170,185,210,0.18)',
     label: 'rgba(190,200,215,0.78)',
-    faint: 'rgba(190,200,215,0.45)',
+    faint: 'rgba(190,200,215,0.65)',
     title: 'rgba(215,222,232,0.9)',
     sun: '#f2b75b',
     acc: a => `rgba(242,183,91,${a})`,
@@ -187,12 +193,39 @@
   }
 
   // Label on a dark plate so it stays readable over the curves.
-  function tag(ctx, s, x, y, color, size) {
-    ctx.font = font(size || 10, 500);
+  function tag(ctx, s, x, y, color, size, weight = 500) {
+    ctx.font = font(size || 10, weight);
     const w = ctx.measureText(s).width + 10, h = (size || 10) + 7;
     ctx.fillStyle = 'rgba(11,13,18,0.86)';
     ctx.fillRect(x - w / 2, y - h / 2, w, h);
-    text(ctx, s, x, y + 0.5, { size: size || 10, weight: 500, color, align: 'center', base: 'middle' });
+    text(ctx, s, x, y + 0.5, { size: size || 10, weight, color, align: 'center', base: 'middle' });
+  }
+
+  // The same label placed by its left or right edge.
+  function tagEdge(ctx, s, x, y, color, size, edge, weight = 500) {
+    ctx.font = font(size, weight);
+    const half = ctx.measureText(s).width / 2 + 5;
+    tag(ctx, s, edge === 'left' ? x + half : x - half, y, color, size, weight);
+  }
+
+  // Label next to (x, y), a gap away, on the side that keeps clearest of the
+  // given projected points (the curve it belongs to).
+  function labelClear(ctx, s, x, y, gap, obstacles, o) {
+    const size = o.size || 10;
+    ctx.font = font(size, o.weight);
+    const w = ctx.measureText(s).width / 2, h = size / 2;
+    const sides = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+    let best = null, clearest = -1;
+    for (const [dx, dy] of sides) {
+      const diagonal = dx && dy ? 0.7 : 1;
+      const lx = x + dx * (gap * diagonal + w), ly = y + dy * (gap * diagonal + h);
+      let d = Infinity;
+      for (const [ox, oy] of obstacles) {
+        d = Math.min(d, Math.hypot(Math.max(0, Math.abs(ox - lx) - w), Math.max(0, Math.abs(oy - ly) - h)));
+      }
+      if (d > clearest + 0.5) { clearest = d; best = [lx, ly]; }
+    }
+    text(ctx, s, best[0], best[1] + 0.5, { ...o, align: 'center', base: 'middle' });
   }
 
   // Polyline through pts[0..end], one path per run of the same colour.
@@ -426,10 +459,10 @@
     const ev = Y.events;
     const events = [
       { name: S.solJun, d: ev.solJun, color: C.sun, dx: 1, dy: -0.6 },
-      { name: S.solDec, d: ev.solDec, color: C.sun, dx: -1, dy: 0.7 },
+      { name: S.solDec, d: ev.solDec, color: C.sun, dx: 1, dy: 0.7 },
       { name: S.eqMar, d: ev.eqMar, color: C.sun, dx: -1, dy: 0 },
       { name: S.eqSep, d: ev.eqSep, color: C.sun, dx: 1, dy: 0 },
-      { name: S.perihelion, d: ev.peri, color: C.cool(0.95), dx: 1, dy: 0.9 },
+      { name: S.perihelion, d: ev.peri, color: C.cool(0.95), dx: -1, dy: 0.7 },
       { name: S.aphelion, d: ev.aph, color: C.cool(0.95), dx: -1, dy: -0.8 }
     ];
 
@@ -449,20 +482,22 @@
       const end = Math.floor(progress * Y.n);
       trail(ctx, P, end, p => [px(p), py(p)], () => C.acc(0.85), 1.8);
 
+      const taken = P.map(p => [px(p), py(p)]);
       for (const e of events) {
         const p = P[Y.index(e.d)], x = px(p), y = py(p);
         const lx = x + e.dx * 78 * k, ly = y + e.dy * 30 * k;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lx - e.dx * 36 * k, ly);
         ctx.strokeStyle = C.axis; ctx.lineWidth = 0.8; ctx.stroke();
+        for (let f = 0; f <= 1; f += 0.1) taken.push([x + f * (lx - e.dx * 30 * k - x), y + f * (ly - y)]);
         dot(ctx, x, y, 3.2, e.color);
-        tag(ctx, e.name, lx, ly - 5 * k, e.color, Math.round(9.5 * k));
-        text(ctx, fmtDate(e.d), lx, ly + 9 * k, { size: Math.round(8.5 * k), color: C.faint, align: 'center' });
+        tag(ctx, e.name, lx, ly - 5 * k, e.color, Math.max(8, Math.round(9.5 * k)));
+        text(ctx, fmtDate(e.d), lx, ly - 5 * k + Math.max(12, 14 * k), { size: Math.max(8, Math.round(8.5 * k)), color: C.faint, align: 'center' });
       }
 
       const pt = P[iToday];
       ctx.beginPath(); ctx.arc(px(pt), py(pt), 7.5 * k, 0, TAU);
       ctx.strokeStyle = C.acc(0.9); ctx.lineWidth = 1.2; ctx.stroke();
-      text(ctx, S.today, px(pt) - 11 * k, py(pt) + 19 * k, { size: Math.round(9 * k), weight: 500, color: C.sun, align: 'right' });
+      labelClear(ctx, S.today, px(pt), py(pt), 11 * k, taken, { size: Math.max(9, Math.round(9 * k)), weight: 500, color: C.sun });
 
       const cp = P[end];
       dot(ctx, px(cp), py(cp), 4.5 * k, '#fbe3b8', C.acc(0.18));
@@ -472,7 +507,11 @@
     // not assigned yet: the first static frame is drawn right after instead.
     let ctx = null;
     ctx = fitCanvas(cv, () => 1, (w, h) => { W = w; H = h; if (reducedMotion.matches && ctx) render(); });
-    if (reducedMotion.matches && W) render();
+    if (reducedMotion.matches && W) {
+      render();
+      // Nothing redraws this static frame later: repeat it with the web font.
+      if (document.fonts) document.fonts.load(font(10, 500)).then(render, () => {});
+    }
     whileVisible(cv, dt => {
       if (reducedMotion.matches || !W) return;
       progress = (progress + dt * 0.00009) % 1;
@@ -519,12 +558,12 @@
         for (const v of ticks(x0, x1, small ? 5 : 8)) {
           ctx.strokeStyle = v === 0 ? C.axis : C.grid;
           ctx.beginPath(); ctx.moveTo(MX(v), top); ctx.lineTo(MX(v), H - ym); ctx.stroke();
-          text(ctx, minus(fmtInt(v)), MX(v), H - ym + 13, { size: 9, color: C.faint, align: 'center' });
+          text(ctx, minus(fmtInt(v)), MX(v), H - ym + 13, { size: 10, color: C.faint, align: 'center' });
         }
         for (const v of ticks(y0, y1, 5)) {
           ctx.strokeStyle = v === 0 ? C.axis : C.grid;
           ctx.beginPath(); ctx.moveTo(xm, MY(v)); ctx.lineTo(W - 18, MY(v)); ctx.stroke();
-          text(ctx, minus(fmtInt(v)) + '°', xm - 6, MY(v) + 3, { size: 9, color: C.faint, align: 'right' });
+          text(ctx, minus(fmtInt(v)) + '°', xm - 6, MY(v) + 3, { size: 10, color: C.faint, align: 'right' });
         }
         text(ctx, S.eotAxis, (xm + W - 18) / 2, H - 8, { size: small ? 8.5 : 9.5, color: C.label, align: 'center' });
         if (!small) {
@@ -545,8 +584,14 @@
           ctx.strokeStyle = C.cool(0.8); ctx.stroke();
           ctx.setLineDash([]);
           const pe = P[Y.index(Y.d0 + 95)], po = P[Y.index(Y.d0 + 130)];
-          tag(ctx, S.onlyExc, MX(pe.exc) - 10, MY(pe.y) - 16, C.cool(0.9), 9);
-          tag(ctx, S.onlyObl, MX(po.obl) + 66, MY(po.y), C.cool(0.9), 9);
+          if (small) {
+            // No room beside the curves: one label over the left axis, the other in the corner.
+            tagEdge(ctx, S.onlyExc, 8, MY(11), C.cool(0.9), 9, 'left');
+            tagEdge(ctx, S.onlyObl, W - 6, MY(25.5), C.cool(0.9), 9, 'right');
+          } else {
+            tag(ctx, S.onlyExc, MX(pe.exc) - 10, MY(pe.y) - 16, C.cool(0.9), 9);
+            tag(ctx, S.onlyObl, MX(po.obl) + 66, MY(po.y), C.cool(0.9), 9);
+          }
         }
 
         ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(MX(p.x), MY(p.y)) : ctx.moveTo(MX(p.x), MY(p.y)));
@@ -554,12 +599,14 @@
         trail(ctx, P, end, p => [MX(p.x), MY(p.y)], () => C.acc(0.9), 1.8);
 
         // First day of each month.
+        const curve = P.map(p => [MX(p.x), MY(p.y)]);
+        if (comp.checked) P.forEach(p => curve.push([MX(p.exc), MY(p.y)], [MX(p.obl), MY(p.y)]));
         for (let m = 0; m < 12; m++) {
           const i = Y.index(A.fromDate(Y.y, m + 1, 1));
           if (i > end) continue;
           const p = P[i];
           dot(ctx, MX(p.x), MY(p.y), 2.6, C.acc(0.9));
-          text(ctx, S.months[m], MX(p.x) + (p.x > 0.5 ? 8 : -8), MY(p.y) + 3, { size: 8.5, color: C.faint, align: p.x > 0.5 ? 'left' : 'right' });
+          labelClear(ctx, S.months[m], MX(p.x), MY(p.y), 8, curve, { size: small ? 9 : 10, color: C.faint });
         }
 
         const cp = P[end];
@@ -708,9 +755,10 @@
           tag(ctx, `${S.toward(name)} · ${fmt1(cp.dist)} ${S.au}`, clamp(lx, oA.x + 70, oA.x + oA.s - 70), clamp(ly, oA.y + 44, oA.y + oA.s - 20), color, 9);
         }
         ctx.restore();
-        text(ctx, S.above, oA.x + 14, oA.y + 20, { size: small ? 8 : 9, color: C.faint });
+        tagEdge(ctx, S.above, oA.x + 9, oA.y + (small ? 12 : 17), C.faint, small ? 8 : 9, 'left', 400);
 
         // ── Panel B: the path on the sky ──
+        const narrow = oB.s < 480; // no room for the full heading and the scale on one line
         const lonOf = p => frameEq ? p.ra : p.lon, latOf = p => frameEq ? p.dec : p.lat;
         const lon0 = lonOf(P[Math.floor(P.length / 2)]);
         const X = p => A.wrapPi(lonOf(p) - lon0) / DEG, Yv = p => latOf(p) / DEG;
@@ -734,13 +782,13 @@
           ctx.strokeStyle = C.grid;
           ctx.beginPath(); ctx.moveTo(SX(v), by); ctx.lineTo(SX(v), by + bh); ctx.stroke();
           const deg = ((lon0 / DEG + v) % 360 + 360) % 360;
-          text(ctx, frameEq ? fmt1(deg / 15) + 'h' : fmtDeg(deg, 0), SX(v), by + bh + 13, { size: 9, color: C.faint, align: 'center' });
+          text(ctx, frameEq ? fmt1(deg / 15) + 'h' : fmtDeg(deg, 0), SX(v), by + bh + 13, { size: small ? 9 : 10, color: C.faint, align: 'center' });
         }
         const latTicks = ticks(midY - bh / 2 / scale / kV, midY + bh / 2 / scale / kV, 4);
         for (const v of latTicks) {
           ctx.strokeStyle = Math.abs(v) < 1e-9 ? C.axis : C.grid;
           ctx.beginPath(); ctx.moveTo(bx, SY(v)); ctx.lineTo(bx + bw, SY(v)); ctx.stroke();
-          text(ctx, minus(nf(latTicks.decimals, latTicks.decimals).format(v)) + '°', bx - 5, SY(v) + 3, { size: 9, color: C.faint, align: 'right' });
+          text(ctx, minus(nf(latTicks.decimals, latTicks.decimals).format(v)) + '°', bx - 5, SY(v) + 3, { size: small ? 9 : 10, color: C.faint, align: 'right' });
         }
         // The Sun's track, when it crosses the window (inner planets).
         if (E.inner && !frameEq) {
@@ -753,11 +801,12 @@
         ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(SX(X(p)), SY(Yv(p))) : ctx.moveTo(SX(X(p)), SY(Yv(p))));
         ctx.strokeStyle = C.cool(0.14); ctx.lineWidth = 1; ctx.stroke();
         trail(ctx, P, end, p => [SX(X(p)), SY(Yv(p))], i => P[i].retro ? C.alert(0.95) : C.cool(0.9), 2);
+        const track = P.map(p => [SX(X(p)), SY(Yv(p))]);
         for (const [s, lbl] of [[E.s1, 'S1'], [E.s2, 'S2']]) {
           if (s.day > E.from + t) continue;
           const p = { lon: s.lon, lat: s.lat, ra: s.ra, dec: s.dec };
           dot(ctx, SX(X(p)), SY(Yv(p)), 3.2, C.alert(1));
-          text(ctx, lbl, SX(X(p)), SY(Yv(p)) - 9, { size: 9, weight: 500, color: C.alert(1), align: 'center' });
+          labelClear(ctx, lbl, SX(X(p)), SY(Yv(p)), 7, track, { size: 10, weight: 500, color: C.alert(1) });
         }
         if (E.ev.day <= E.from + t) {
           const p = { lon: E.ev.lon, lat: E.ev.lat, ra: E.ev.ra, dec: E.ev.dec };
@@ -765,16 +814,16 @@
         }
         dot(ctx, SX(X(cp)), SY(Yv(cp)), 5, color, color + '40');
         ctx.restore();
-        text(ctx, frameEq ? S.skyEqu : S.skyEcl, bx, oB.y + 20, { size: small ? 8 : 9, color: C.faint });
-        text(ctx, frameEq ? '← E   α   W →' : '← E   λ   W →', bx + bw / 2, oB.y + oB.h - 8, { size: 9, color: C.label, align: 'center' });
-        if (kV > 1) text(ctx, S.stretch(kV), bx + bw, oB.y + (small ? 48 : 20), { size: 9, color: C.acc(0.9), align: 'right' });
+        text(ctx, narrow ? (frameEq ? S.skyEquShort : S.skyEclShort) : (frameEq ? S.skyEqu : S.skyEcl), bx, oB.y + 20, { size: small ? 8 : 9, color: C.faint });
+        text(ctx, `← E   ${frameEq ? 'α' : 'λ'}   ${S.west} →`, bx + bw / 2, oB.y + oB.h - 8, { size: 9, color: C.label, align: 'center' });
+        if (kV > 1) text(ctx, S.stretch(kV), bx + bw, oB.y + (narrow ? 48 : 20), { size: 9, color: C.acc(0.9), align: 'right' });
         text(ctx, S.loopTitle(name, E.inner ? S.evConj : S.evOpp, fmtDate(E.ev.day)), bx, oB.y + 34, { size: small ? 9 : 10, weight: 500, color: C.title });
 
         if (!stacked) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(side, 16); ctx.lineTo(side, H - 16); ctx.stroke(); }
 
         out.lon.textContent = fmtDeg(cp.lon / DEG, 2);
         out.lat.textContent = fmtDeg(cp.lat / DEG, 2);
-        out.elong.textContent = fmtDeg(cp.elong, 1) + (E.inner ? (cp.east ? ' E' : ' W') : '');
+        out.elong.textContent = fmtDeg(cp.elong, 1) + (E.inner ? (cp.east ? ' E' : ' ' + S.west) : '');
         out.dist.textContent = fmt3(cp.dist) + ' ' + S.au;
         out.motion.textContent = cp.retro ? S.retro : S.direct;
         out.motion.classList.toggle('retro', cp.retro);
@@ -872,14 +921,14 @@
     }
 
     const sim = timeline('ven', {
-      ratio: () => 1,
+      ratio: w => w < 480 ? 1.2 : 1,
       total: () => CYCLE,
       rate: 9,
       label: t => V ? fmtDate(V.d0 + t) : '',
       draw(ctx, W, H, t) {
         if (!V) return null;
         const small = W < 480;
-        const cx = W / 2, cy = H / 2 + 6, R = Math.min(W, H) * (small ? 0.4 : 0.36), RZ = R * 1.07;
+        const cx = W / 2, cy = small ? W / 2 + 18 : H / 2 + 6, R = Math.min(W, H) * 0.36, RZ = R * 1.07;
         const P = V.path, end = clamp(Math.round(t), 0, P.length - 1), cp = P[end];
         const nOver = Number(overlay.value);
         const cyc = k => V.ics.slice(V.i0 + 5 * k, V.i0 + 5 * k + 5);
@@ -893,17 +942,19 @@
           for (const deg of [12, 24, 36, 47]) {
             const r = deg / MAX_ELONG * R;
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.strokeStyle = C.grid; ctx.stroke();
-            text(ctx, deg + '°', cx + r + 3, cy + 3, { size: 8.5, color: C.faint });
           }
           ctx.beginPath(); ctx.arc(cx, cy, RZ, 0, TAU); ctx.strokeStyle = C.axis; ctx.stroke();
           for (let k = 0; k < 12; k++) {
             const [x1, y1] = polar(k * 30 * DEG, RZ - 4), [x2, y2] = polar(k * 30 * DEG, RZ + 4);
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
             const [lx, ly] = polar(k * 30 * DEG, RZ + 13);
-            text(ctx, k * 30 + '°', lx, ly + 3, { size: 8, color: C.faint, align: 'center' });
+            text(ctx, k * 30 + '°', lx, ly + 3, { size: 9, color: C.faint, align: 'center' });
           }
           dot(ctx, cx, cy, 4, C.sun, C.acc(0.15));
           trail(ctx, P, end, inner, i => P[i].east ? C.acc(0.4) : C.cool(0.35), 1);
+
+          // Elongation of each ring, just inside it so as not to meet the zodiac's 90°.
+          for (const deg of small ? [24, 36, 47] : [12, 24, 36, 47]) tagEdge(ctx, deg + '°', cx + deg / MAX_ELONG * R - 1, cy, C.faint, 9, 'right', 400);
 
           // Later cycles, fainter, to show the drift.
           for (let k = nOver - 1; k >= 1; k--) {
@@ -926,7 +977,7 @@
             const [x, y] = ring(q);
             dot(ctx, x, y, 4.5, C.sun);
             const [lx, ly] = polar(q.lon, RZ + 28);
-            if (!small) text(ctx, `${i + 1} · ${A.toDate(q.day).getUTCFullYear()}`, lx, ly + 3, { size: 8.5, color: C.acc(0.9), align: 'center' });
+            if (!small) text(ctx, `${i + 1} · ${A.toDate(q.day).getUTCFullYear()}`, lx, ly + 3, { size: 9, color: C.acc(0.9), align: 'center' });
           });
           for (const q of V.maxElongs) if (q.d <= V.d0 + t) dot(ctx, ...inner(q), 3, q.east ? C.acc(0.9) : C.cool(0.85));
           if (t >= CYCLE - 0.5 && star.length === 5) {
@@ -935,7 +986,11 @@
             ctx.beginPath(); ctx.arc(x6, y6, 5, 0, TAU); ctx.strokeStyle = C.alert(0.95); ctx.lineWidth = 1.4; ctx.stroke();
             let drift = (c6.lon - star[0].lon) / DEG;
             drift -= 360 * Math.round(drift / 360);
-            text(ctx, '○ ' + S.venusDrift(minus(fmt2(drift))), small ? 8 : 14, H - 12, { size: small ? 9 : 10.5, color: C.alert(0.95) });
+            const [line1, line2] = S.venusDrift(minus(fmt2(drift)));
+            if (small) {
+              text(ctx, '○ ' + line1, 8, H - 23, { size: 9.5, color: C.alert(0.95) });
+              text(ctx, line2, 20, H - 10, { size: 9.5, color: C.alert(0.95) });
+            } else text(ctx, `○ ${line1} ${line2}`, 14, H - 12, { size: 10.5, color: C.alert(0.95) });
           }
           dot(ctx, ...inner(cp), 4.5, '#fbe3b8', C.acc(0.15));
           text(ctx, S.venusTitle, small ? 8 : 14, small ? 16 : 22, { size: small ? 9 : 11, weight: 500, color: C.title });

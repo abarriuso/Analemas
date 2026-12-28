@@ -33,7 +33,7 @@ Una web que dibuja el analema solar, la ecuación del tiempo, los bucles retróg
 `astro.js` convierte una fecha en posiciones geocéntricas aparentes como lo hace una efeméride, pero con elementos keplerianos en lugar de integración numérica:
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Elementos keplerianos<br/>+ variaciones seculares<br/>(JPL, 1800–2050)"] --> B["Ecuación de Kepler<br/>Newton-Raphson"]
   B --> C["xyz heliocéntrico<br/>eclíptica J2000"]
   C --> D["Geocéntrico<br/>Tierra = baricentro − Luna/82.3<br/>tiempo de luz"]
