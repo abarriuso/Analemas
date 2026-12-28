@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
   <script src="lang.js"></script>
+  <script src="vsop87.js" defer></script>
   <script src="astro.js" defer></script>
   <script src="scripts.js" defer></script>
 </head>
@@ -141,7 +142,9 @@
         <p>The simulation computes E from its definition: the Greenwich hour angle of the apparent Sun minus mean
           solar time, with the Earth rotation angle and the IAU 2006 sidereal-time polynomial (Petit &amp; Luzum,
           2010). The series is only used to show the two effects separately. The two calculations differ by less than
-          one second.</p>
+          two seconds: the pull of the Moon and the other planets on the Earth, which the series ignores.</p>
+        <p>Kepler's equation, below, gives the orbit of a planet that feels only the Sun. It explains the shape of the
+          analemma, but the positions on this page come from a fuller theory (section 07).</p>
       </div>
       <div class="fbox">
         <div class="fbox-ttl">Kepler's equation: Newton-Raphson solution</div>
@@ -329,7 +332,7 @@
         <p>The animation shows both views at once. On the left, the orbits seen from above, with the line of sight
           from the Earth through the planet; on the right, where that line points on the sky, with the retrograde
           stretch in red between the two stationary points S1 and S2. Every event is a real one between 1800 and 2050,
-          and its dates match the JPL ephemeris to within a few hours. The pattern repeats with the
+          and its dates match the JPL ephemeris to within a few minutes. The pattern repeats with the
           <strong>synodic period</strong> S:</p>
       </div>
       <div class="fbox">
@@ -597,7 +600,7 @@
       </div>
       <p class="note">* Synodic period relative to Earth. † Duration between the stationary points and arc travelled
         backwards, minimum–maximum over 1900–2050, computed with this site's engine. e, ε and T: NASA
-        <em>fact sheets</em> (Williams, 2025); the simulation uses the mean elements of Standish and Williams (1992),
+        <em>fact sheets</em> (Williams, 2025); the orbits drawn use the mean elements of Standish and Williams (1992),
         which differ slightly (e.g. e<sub>Jupiter</sub> = 0.0484, e<sub>Saturn</sub> = 0.0539).</p>
       <div class="hbox">
         <h3>Minor bodies and exoplanets</h3>
@@ -614,36 +617,38 @@
         <h2 class="sec-t">Method and references</h2>
       </div>
       <div class="prose">
-        <p>Every figure on this page comes from one file, <code>astro.js</code>, about 350 lines with no
-          dependencies. It turns a date into apparent positions the way an ephemeris does, only with Keplerian
-          elements instead of numerical integration:</p>
+        <p>Every figure on this page comes from <code>astro.js</code>, an engine of its own with no dependencies. The
+          positions of the planets come from the VSOP87 theory (Bretagnon &amp; Francou, 1988), which does include the
+          pull of the planets on each other: every coordinate is a sum of cosines. Of its 35 080 terms, the page
+          uses the 1871 that move a planet by at least 0.1″ as seen from the Earth (<code>vsop87.js</code>). The
+          engine then goes from those positions to what is seen in the sky:</p>
       </div>
       <figure class="fbox diagram">
-        <svg class="di-svg" viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline of the engine: orbital elements with secular rates, Kepler's equation, heliocentric J2000 position, geocentric position corrected for the Moon and light-time, aberration, IAU 2006 precession and IAU 1980 nutation, giving apparent coordinates, the equation of time and events; everything checked against JPL Horizons.">
+        <svg class="di-svg" viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline of the engine: VSOP87 series, heliocentric J2000 positions of the Earth and the planet, geocentric position corrected for light-time, aberration, and IAU 2006 precession and IAU 1980 nutation, giving apparent coordinates, the equation of time and events; everything checked against JPL Horizons.">
           <defs>
             <marker id="flow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
               <polygon points="0 0, 7 3, 0 6" class="arrowhead"/>
             </marker>
           </defs>
           <g class="box"><rect x="10" y="20" width="150" height="70" rx="3"/>
-            <text x="85" y="42" text-anchor="middle" class="title">1 · Elements</text>
-            <text x="85" y="60" text-anchor="middle" class="label">a e I L ϖ Ω + rates</text>
-            <text x="85" y="75" text-anchor="middle" class="param">JPL · 1800–2050</text></g>
+            <text x="85" y="42" text-anchor="middle" class="title">1 · Series</text>
+            <text x="85" y="60" text-anchor="middle" class="label">L B R = Σ a cos(b + cT)</text>
+            <text x="85" y="75" text-anchor="middle" class="param">VSOP87 · 1871 terms</text></g>
           <g class="box"><rect x="190" y="20" width="150" height="70" rx="3"/>
-            <text x="265" y="42" text-anchor="middle" class="title">2 · Kepler</text>
-            <text x="265" y="60" text-anchor="middle" class="label">M = E − e sin E</text>
-            <text x="265" y="75" text-anchor="middle" class="param">Newton-Raphson 1e-12</text></g>
+            <text x="265" y="42" text-anchor="middle" class="title">2 · Heliocentric</text>
+            <text x="265" y="60" text-anchor="middle" class="label">x y z, J2000 ecliptic</text>
+            <text x="265" y="75" text-anchor="middle" class="param">Earth and planet</text></g>
           <g class="box"><rect x="370" y="20" width="150" height="70" rx="3"/>
-            <text x="445" y="42" text-anchor="middle" class="title">3 · Heliocentric</text>
-            <text x="445" y="60" text-anchor="middle" class="label">x y z, J2000 ecliptic</text>
-            <text x="445" y="75" text-anchor="middle" class="param">planets and EMB</text></g>
+            <text x="445" y="42" text-anchor="middle" class="title">3 · Geocentric</text>
+            <text x="445" y="60" text-anchor="middle" class="label">planet − Earth</text>
+            <text x="445" y="75" text-anchor="middle" class="param">light-time</text></g>
           <g class="box"><rect x="550" y="20" width="160" height="70" rx="3"/>
-            <text x="630" y="42" text-anchor="middle" class="title">4 · Geocentric</text>
-            <text x="630" y="60" text-anchor="middle" class="label">Earth = EMB − Moon/82.3</text>
-            <text x="630" y="75" text-anchor="middle" class="param">light-time iterated</text></g>
+            <text x="630" y="42" text-anchor="middle" class="title">4 · Aberration</text>
+            <text x="630" y="60" text-anchor="middle" class="label">velocity of the Earth</text>
+            <text x="630" y="75" text-anchor="middle" class="param">v/c ≈ 20″</text></g>
           <g class="box"><rect x="550" y="140" width="160" height="80" rx="3"/>
-            <text x="630" y="162" text-anchor="middle" class="title">5 · Apparent</text>
-            <text x="630" y="180" text-anchor="middle" class="label">aberration (v/c)</text>
+            <text x="630" y="162" text-anchor="middle" class="title">5 · Frame of date</text>
+            <text x="630" y="180" text-anchor="middle" class="label">FK5 equinox</text>
             <text x="630" y="195" text-anchor="middle" class="label">precession IAU 2006</text>
             <text x="630" y="210" text-anchor="middle" class="label">nutation IAU 1980</text></g>
           <g class="box"><rect x="300" y="140" width="220" height="80" rx="3"/>
@@ -665,11 +670,10 @@
         </svg>
       </figure>
       <div class="prose">
-        <p>The engine is checked on every push by <code>validacion.mjs</code> against reference data downloaded from
-          the NASA/JPL Horizons system (DE441 ephemeris; Park et al., 2021) by <code>tools/fetch-horizons.mjs</code>,
-          and against the test values of the IAU's own libraries. What remains is the error of the Keplerian elements
-          themselves, which ignore mutual perturbations between planets; refraction and the observer's parallax are
-          also left out.</p>
+        <p>On every push, <code>validacion.mjs</code> compares the engine with data downloaded from the NASA/JPL
+          Horizons system (DE441 ephemeris; Park et al., 2021) by <code>tools/fetch-horizons.mjs</code>, and with the test
+          values of the IAU's own libraries. To give an idea, 1″ is the size of a one-euro coin seen from almost 5 km
+          away.</p>
       </div>
       <div class="dtable-wrap">
         <table class="dtable">
@@ -678,10 +682,10 @@
             <tr><th scope="col">Body</th><th scope="col">RMS error</th><th scope="col">Max. error</th><th scope="col">Body</th><th scope="col">RMS error</th><th scope="col">Max. error</th></tr>
           </thead>
           <tbody>
-            <tr><td>Sun</td><td class="mn">9″</td><td class="mn">27″</td><td>Jupiter</td><td class="mn">211″</td><td class="mn">614″</td></tr>
-            <tr><td>Mercury</td><td class="mn">10″</td><td class="mn">35″</td><td>Saturn</td><td class="mn">360″</td><td class="mn">822″</td></tr>
-            <tr><td>Venus</td><td class="mn">13″</td><td class="mn">62″</td><td>Uranus</td><td class="mn">51″</td><td class="mn">126″</td></tr>
-            <tr><td>Mars</td><td class="mn">34″</td><td class="mn">206″</td><td>Neptune</td><td class="mn">29″</td><td class="mn">61″</td></tr>
+            <tr><td>Sun</td><td class="mn">0.3″</td><td class="mn">0.7″</td><td>Jupiter</td><td class="mn">0.3″</td><td class="mn">1.8″</td></tr>
+            <tr><td>Mercury</td><td class="mn">0.3″</td><td class="mn">0.9″</td><td>Saturn</td><td class="mn">0.4″</td><td class="mn">1.2″</td></tr>
+            <tr><td>Venus</td><td class="mn">0.3″</td><td class="mn">0.9″</td><td>Uranus</td><td class="mn">0.9″</td><td class="mn">2.1″</td></tr>
+            <tr><td>Mars</td><td class="mn">0.3″</td><td class="mn">1.2″</td><td>Neptune</td><td class="mn">1.1″</td><td class="mn">2.3″</td></tr>
           </tbody>
         </table>
       </div>
@@ -692,19 +696,51 @@
             <tr><th scope="col">Quantity</th><th scope="col">Cases</th><th scope="col">Largest difference</th></tr>
           </thead>
           <tbody>
-            <tr><td>Equation of time, 1805–2050 (six years, every 5 days)</td><td class="mn">440</td><td class="mn">1.1 s</td></tr>
-            <tr><td>Its four extremes in 2024</td><td class="mn">4</td><td class="mn">0.25 s</td></tr>
-            <tr><td>Series E<sub>exc</sub> + E<sub>obl</sub> against the exact E</td><td class="mn">440</td><td class="mn">0.95 s</td></tr>
-            <tr><td>Inferior conjunctions of Venus, 1995–2035</td><td class="mn">25</td><td class="mn">14 min</td></tr>
-            <tr><td>Inferior conjunctions of Mercury, 1995–2035</td><td class="mn">126</td><td class="mn">4 min</td></tr>
-            <tr><td>Oppositions and stationary points of Mars</td><td class="mn">56</td><td class="mn">1.2 h</td></tr>
-            <tr><td>Oppositions and stationary points of Jupiter and Saturn</td><td class="mn">226</td><td class="mn">4.2 h</td></tr>
+            <tr><td>Equation of time, 1805–2050 (six years, every 5 days)</td><td class="mn">440</td><td class="mn">0.3 s</td></tr>
+            <tr><td>Its four extremes in 2024</td><td class="mn">4</td><td class="mn">0.1 s</td></tr>
+            <tr><td>Series E<sub>exc</sub> + E<sub>obl</sub> against the exact E</td><td class="mn">440</td><td class="mn">1.6 s</td></tr>
+            <tr><td>Inferior conjunctions of Venus and Mercury, 1995–2035</td><td class="mn">151</td><td class="mn">0.2 min</td></tr>
+            <tr><td>Oppositions of Mars, Jupiter and Saturn, 1995–2035</td><td class="mn">94</td><td class="mn">0.4 min</td></tr>
+            <tr><td>Stationary points of Mars, Jupiter and Saturn, 1995–2035</td><td class="mn">188</td><td class="mn">5 min</td></tr>
             <tr><td>Transits of Venus 1995–2035</td><td class="mn">2</td><td class="mn">both found: 2004-06-08 and 2012-06-06</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Nutation reproduces the ERFA test value to 10⁻¹⁹ rad and Meeus's example 22.a to 0.001″. Times
-        are TT; ΔT = TT − UT1 is neglected, which moves the equation of time by less than 0.2 s.</p>
+      <p class="note">Part of the difference is not an error of the engine. Before 1962 Horizons uses the IAU 1976 precession, which drifts from
+        the IAU 2006 one used here by 0.30″ per century; since 1962 the mean offset of the Sun is 0.01″. And in 2000 Horizons counts time in UTC, up to
+        0.36 s away from UT1: without that year, the equation of time differs by 0.1 s at most.</p>
+
+      <h3 class="ref-head" id="limits">Limits</h3>
+      <div class="two-col">
+        <div class="icard">
+          <h3>How far to trust it</h3>
+          <p>Dates run from 1800 to 2050, and positions are checked over that whole span. The times of events have only
+            been compared between 1995 and 2035, and not all of them: those of Uranus and Neptune and the stationary
+            points of Mercury and Venus are missing. A planet hardly moves when it is stationary, so that time is the
+            least certain.</p>
+        </div>
+        <div class="icard">
+          <h3>What it is not for</h3>
+          <p>It does not give the rising or setting time of a body, nor its height in the sky of a given place. Nor is it
+            fit for navigation, or for predicting eclipses, occultations or the contacts of a transit to the second.
+            Official ephemerides such as JPL Horizons are there for that.</p>
+        </div>
+      </div>
+      <div class="dtable-wrap">
+        <table class="dtable dtable-text">
+          <caption>What the engine leaves out</caption>
+          <thead>
+            <tr><th scope="col">What is missing</th><th scope="col">What difference it makes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Refraction by the air</td><td>Near the horizon it lifts everything by about 34′, more than the Sun's diameter</td></tr>
+            <tr><td>Place of the observer (parallax)</td><td>Everything is computed from the centre of the Earth: up to 9″ for the Sun, 24″ for Mars and 33″ for Venus</td></tr>
+            <tr><td>Bending of light by the Sun</td><td>Up to 1.75″ next to the Sun's edge; under 0.1″ more than 5° away from it</td></tr>
+            <tr><td>Terms of VSOP87 left out</td><td>Up to 1.2″ as seen from the Sun, for Mercury; part of the errors in the table</td></tr>
+            <tr><td>Future rotation of the Earth (ΔT)</td><td>It can only be predicted: an error of 10 s in ΔT moves the equation of time by 0.03 s</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <h3 class="ref-head">References</h3>
       <ol class="ref-list">
@@ -713,6 +749,8 @@
         <li>Ayiomamitis, A. (2004, January). <em>Afternoon analemma for Athens</em> [Photograph]. Earth Science Picture
           of the Day, Universities Space Research Association.
           <a href="https://epod.usra.edu/blog/2004/01/afternoon-analemma-for-athens.html" rel="noopener noreferrer">https://epod.usra.edu/blog/2004/01/afternoon-analemma-for-athens.html</a></li>
+        <li>Bretagnon, P., &amp; Francou, G. (1988). Planetary theories in rectangular and spherical variables. VSOP87
+          solutions. <em>Astronomy &amp; Astrophysics</em>, <em>202</em>, 309–315.</li>
         <li>Bretagnon, P., &amp; Simon, J.-L. (1986). <em>Planetary programs and tables from −4000 to +2800</em>.
           Willmann-Bell.</li>
         <li>Bricker, V. R., &amp; Bricker, H. M. (2011). <em>Astronomy in the Maya codices</em> (Memoirs of the
@@ -726,6 +764,8 @@
           <a href="https://doi.org/10.1016/j.icarus.2013.06.026" rel="noopener noreferrer">https://doi.org/10.1016/j.icarus.2013.06.026</a></li>
         <li>Duffett-Smith, P. (1990). <em>Astronomy with your personal computer</em> (2nd ed.). Cambridge University
           Press.</li>
+        <li>Espenak, F., &amp; Meeus, J. (2006). <em>Five millennium canon of solar eclipses: −1999 to +3000</em>
+          (NASA/TP–2006–214141). NASA Goddard Space Flight Center.</li>
         <li>Flamsteed, J. (1672). <em>De inaequalitate dierum solarium dissertatio astronomica</em>. London.</li>
         <li>Giorgini, J. D., Yeomans, D. K., Chamberlin, A. B., Chodas, P. W., Jacobson, R. A., Keesey, M. S., Lieske,
           J. H., Ostro, S. J., Standish, E. M., &amp; Wimberly, R. N. (1996). JPL's on-line solar system data service.

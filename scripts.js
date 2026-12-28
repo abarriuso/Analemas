@@ -99,9 +99,9 @@
   const fmtInt = nf(0, 0).format, fmt1 = nf(1, 1).format, fmt2 = nf(2, 2).format, fmt3 = nf(3, 3).format;
   const dateFmt = new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const fmtDate = d => dateFmt.format(A.toDate(d));
-  // Date and nearest hour, for events the Keplerian elements only place to
-  // within tens of minutes (perihelion, oppositions…).
-  const fmtDateHour = d => { const t = A.toDate(d + 1 / 48); return `${dateFmt.format(t)} · ≈${t.getUTCHours()} h UT`; };
+  // Date and nearest hour in Universal Time, the engine working in TT. Minutes
+  // are left out: only some kinds of event are validated that finely.
+  const fmtDateHour = d => { const t = A.toDate(d - A.deltaT(d) / 86400 + 1 / 48); return `${dateFmt.format(t)} · ≈${t.getUTCHours()} h UT`; };
   const minus = s => s.replace('-', '−');
   const fmtDeg = (x, k) => minus((k === 2 ? fmt2 : k === 0 ? fmtInt : fmt1)(x)) + '°';
   // Seconds of time as "−14 min 13 s".
@@ -385,7 +385,7 @@
     }
     // Events from the model itself: perihelion and aphelion as the extremes of
     // the Earth–Sun distance, equinoxes and solstices as λ☉ = 0°, 90°, 180°, 270°.
-    const at = f => A.crossings(f, d0 - 1, d0 + n + 1, 1)[0];
+    const at = f => A.crossings(f, d0 - 1, d0 + n + 1, 30)[0];
     const lonAt = deg => at(d => A.wrapPi(A.sun(d).lon - deg * DEG));
     // Perihelion falls a few days either side of 1 January, so the year's first
     // and last days can hold the perihelia of two different years. Every daily
@@ -394,7 +394,7 @@
     // calendar year wins. Some years of the 1800s have none (30 Dec 1801, then
     // 2 Jan 1803): they get the one that opens the year.
     const extreme = sign => {
-      const f = d => sign * A.sun(d).dist;
+      const f = d => { const p = A.heliocentric('earth', d); return sign * Math.hypot(p.x, p.y, p.z); };
       const daily = k => k >= 0 && k <= n ? sign * pts[k].dist : f(d0 + k);
       const found = [];
       for (let k = -2; k <= n + 2; k++) {
@@ -659,11 +659,11 @@
     // the mean one (Mercury's by up to 13 days, Mars's by 30), so a window of
     // exactly one period can miss them all.
     const win = 1.3 * S2;
-    const found = inner ? A.inferiorConjunctions(id, near - win - 2, near + win + 2, 1)
-      : A.oppositions(id, near - win - 4, near + win + 4, 4);
+    const found = inner ? A.inferiorConjunctions(id, near - win - 2, near + win + 2)
+      : A.oppositions(id, near - win - 4, near + win + 4);
     if (!found.length) return null;
     const ev = found.reduce((b, x) => Math.abs(x.day - near) < Math.abs(b.day - near) ? x : b);
-    const st = A.stations(id, ev.day - 0.3 * 2 * S2, ev.day + 0.3 * 2 * S2, inner ? 0.5 : 2);
+    const st = A.stations(id, ev.day - 0.3 * 2 * S2, ev.day + 0.3 * 2 * S2);
     const s1 = st.filter(s => s.type === 'retro' && s.day < ev.day).pop();
     const s2 = st.find(s => s.type === 'direct' && s.day > ev.day);
     if (!s1 || !s2) return null;
@@ -906,7 +906,7 @@
     // four cycles for the overlays.
     function build(near) {
       near = clamp(near, A.RANGE.from + 300, A.RANGE.to - CYCLE - 700);
-      const ics = A.inferiorConjunctions('venus', near - 300, Math.min(A.RANGE.to, near + 4 * CYCLE + 700), 3);
+      const ics = A.inferiorConjunctions('venus', near - 300, Math.min(A.RANGE.to, near + 4 * CYCLE + 700));
       const i0 = ics.reduce((b, q, i) => Math.abs(q.day - near) < Math.abs(ics[b].day - near) ? i : b, 0);
       const d0 = ics[i0].day, path = [];
       for (let d = d0; d <= d0 + CYCLE; d += 1) {

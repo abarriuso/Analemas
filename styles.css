@@ -963,6 +963,16 @@ code {
   font-size: 0.85rem;
 }
 
+/* Tables of prose: they wrap instead of scrolling sideways. */
+.dtable-text {
+  min-width: 0;
+}
+
+.dtable-text td:first-child {
+  width: 34%;
+  white-space: normal;
+}
+
 /* Room for the notes column: the table scrolls sideways on narrow screens. */
 .dtable-wide {
   min-width: 900px;
