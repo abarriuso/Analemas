@@ -968,7 +968,7 @@ code {
   min-width: 0;
 }
 
-.dtable-text td:first-child {
+.dtable.dtable-text td:first-child {
   width: 34%;
   white-space: normal;
 }

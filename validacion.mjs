@@ -4,9 +4,9 @@
 //   node validacion.mjs
 //
 // References: the full VSOP87B series for the truncated one; ERFA/SOFA test
-// values and Meeus (1998) for nutation;
-// NASA/JPL Horizons (DE441) for positions, the equation of time and events,
-// stored in data/horizons.json by tools/fetch-horizons.mjs.
+// values and Meeus (1998) for nutation; NASA/JPL Horizons (DE441) for
+// positions, the equation of time and events, stored in data/horizons.json by
+// tools/fetch-horizons.mjs.
 import { readFileSync } from 'node:fs';
 import './vsop87.js';
 import './astro.js';
