@@ -6,9 +6,9 @@
 
 **English** · [Español](README.es.md)
 
-The equation of time, the solar analemma, the retrograde loops of the planets and the pentagram of Venus, computed by a small ephemeris engine written from scratch and checked against NASA/JPL Horizons. Dependency-free JavaScript with no build step, drawn with Canvas 2D.
+A website that draws the solar analemma, the equation of time, the retrograde loops of the planets and the pentagram of Venus. The positions come from its own ephemeris engine, checked against NASA/JPL Horizons data. It is JavaScript with Canvas 2D, with no dependencies and no build step.
 
-**[→ Live demo](https://abarriuso.github.io/Analemas/)** · [Spanish version](https://abarriuso.github.io/Analemas/es/) · [The engine](#the-engine) · [Validation](#validation) · [Credits](#credits)
+**[→ Live demo](https://abarriuso.github.io/Analemas/)** · [Spanish version](https://abarriuso.github.io/Analemas/es/) · [The engine](#the-engine) · [Validation](#validation) · [Limits](#limits) · [Credits](#credits)
 
 <table>
   <tr>
@@ -30,47 +30,68 @@ The equation of time, the solar analemma, the retrograde loops of the planets an
 
 ## The engine
 
-`astro.js` turns a date into apparent geocentric positions the way an ephemeris does, but with Keplerian elements instead of numerical integration:
+`astro.js` turns a date into apparent geocentric positions, the ones seen in the sky. It starts from the VSOP87 planetary theory, which includes the pull of the planets on each other:
 
 ```mermaid
-flowchart LR
-  A["Keplerian elements<br/>+ secular rates<br/>(JPL, 1800–2050)"] --> B["Kepler's equation<br/>Newton-Raphson"]
-  B --> C["Heliocentric xyz<br/>J2000 ecliptic"]
-  C --> D["Geocentric<br/>Earth = EMB − Moon/82.3<br/>light-time"]
-  D --> E["Annual aberration"]
-  E --> F["Precession IAU 2006<br/>Nutation IAU 1980"]
-  F --> G["α δ λ β, distance,<br/>elongation"]
-  G --> H["Equation of time<br/>E = GHA☉ − (UT − 12 h)"]
-  G --> I["Events: conjunctions,<br/>oppositions, stations"]
+flowchart TB
+  A["VSOP87B series<br/>1871 terms"] --> B["Heliocentric xyz<br/>of the Earth and the planet<br/>J2000 ecliptic"]
+  B --> C["Geocentric<br/>planet − Earth<br/>light-time"]
+  C --> D["Annual aberration"]
+  D --> E["FK5 equinox<br/>Precession IAU 2006<br/>Nutation IAU 1980"]
+  E --> F["α δ λ β, distance,<br/>elongation"]
+  F --> G["Equation of time<br/>E = GHA☉ − (UT − 12 h)"]
+  F --> H["Events: conjunctions,<br/>oppositions, stations"]
 ```
 
-- Elements and rates: Standish & Williams, *Approximate positions of the planets* (JPL, table 1). Kepler's equation to |ΔE| < 10⁻¹².
-- The Earth is the Earth–Moon barycentre corrected by the Moon's position (main terms of Meeus, 1998, chap. 47). Light-time is iterated for the planets.
-- Frame: J2000 ecliptic → J2000 equator → IAU 2006 precession (Capitaine et al., 2003) → IAU 1980 nutation, 106 terms (the ERFA `nut80` table and fundamental arguments) → true equator and equinox of date.
-- Equation of time from its definition, with the Earth rotation angle and the IAU 2006 sidereal-time polynomial. The classic series `E_exc + E_obl` (Meeus, 1998, chap. 28) is kept to show the two effects apart.
-- Events by bisection: conjunctions and oppositions in ecliptic longitude, stationary points where dλ/dt = 0.
-
-Left out: mutual perturbations between planets (the main source of error), refraction, parallax and ΔT (< 0.2 s in the equation of time).
+- **Positions:** VSOP87B (Bretagnon & Francou, 1988). Of its 35 080 terms, the 1871 that move a planet by at least 0.1″ as seen from the Earth between 1800 and 2050 are kept. They are in `vsop87.js` (19 KB compressed), which `tools/build-vsop87.mjs` generates from the npm package [astronomia](https://github.com/commenthol/astronomia) 4.3.1 (MIT licence). A finer cut only adds weight: the theory itself departs from DE441 by up to 2″ for Uranus and Neptune.
+- **Frame:** VSOP87 ecliptic → FK5 J2000 equator (the matrix published with the theory, which turns the equinox by 0.099″) → IAU 2006 precession (Capitaine et al., 2003) → IAU 1980 nutation, 106 terms (ERFA `nut80`) → true equator and equinox of date.
+- **Equation of time:** from its definition, with the Earth rotation angle in UT1 (ΔT from a table by decades) and the IAU 2006 sidereal-time polynomial. The classic series `E_exc + E_obl` (Meeus, 1998, chap. 28) is kept to show the two effects apart.
+- **Events:** conjunctions and oppositions in ecliptic longitude, and stationary points where dλ/dt = 0, refined to the second.
+- **Keplerian elements** (Standish & Williams, JPL, table 1): only to draw the orbits, for the mean periods and to split the two effects.
 
 ## Validation
 
-`validacion.mjs` runs on every push. Its reference data (`data/horizons.json`) comes from the NASA/JPL Horizons API (DE441) and is rebuilt with `node tools/fetch-horizons.mjs`.
+`validacion.mjs` runs on every push. Its reference data (`data/horizons.json`) comes from the NASA/JPL Horizons API (DE441) and is rebuilt with `node tools/fetch-horizons.mjs`. Tolerances are 1.5 times the measured error.
+
+| Error against Horizons, 1800–2050 | Sun | Mercury | Venus | Mars | Jupiter | Saturn | Uranus | Neptune |
+|---|---|---|---|---|---|---|---|---|
+| RMS | 0.3″ | 0.3″ | 0.3″ | 0.3″ | 0.3″ | 0.4″ | 0.9″ | 1.1″ |
+| Maximum (367 dates per body) | 0.7″ | 0.9″ | 0.9″ | 1.2″ | 1.8″ | 1.2″ | 2.1″ | 2.3″ |
 
 | Check | Cases | Result |
 |---|---|---|
+| Truncated series against the full VSOP87B | 16 | ≤ 1.2″ as seen from the Sun |
 | Nutation, ERFA test value and Meeus example 22.a | 2 | 10⁻¹⁹ rad; 0.001″ |
-| Apparent α, δ of the Sun and 7 planets, 1800–2050 | 2 936 | Sun 9″ RMS, Mercury 10″, Venus 13″, Mars 34″, Jupiter 211″, Saturn 360″ |
-| Equation of time, 1805–2050 | 440 | ≤ 1.1 s |
-| Series `E_exc + E_obl` against the exact E | 440 | ≤ 0.95 s |
-| Inferior conjunctions of Venus / Mercury, 1995–2035 | 25 / 126 | ≤ 14 min / ≤ 4 min |
-| Oppositions and stations of Mars, Jupiter and Saturn | 282 | ≤ 4.2 h |
+| Equation of time, 1805–2050 | 440 | ≤ 0.3 s (≤ 0.1 s without the year 2000) |
+| Series `E_exc + E_obl` against the exact E | 440 | ≤ 1.6 s |
+| Inferior conjunctions of Venus and Mercury, 1995–2035 | 151 | ≤ 0.2 min |
+| Oppositions of Mars, Jupiter and Saturn, 1995–2035 | 94 | ≤ 0.4 min |
+| Stations of Mars, Jupiter and Saturn, 1995–2035 | 188 | ≤ 5 min |
 | Transits of Venus, 1995–2035 | 2 | 2004-06-08 and 2012-06-06 found, no false ones |
 
-The remaining differences are those of the Keplerian elements themselves: JPL quotes nominal heliocentric errors of 15″–600″ for this table.
+Part of the difference is not an error of the engine:
+
+- **Precession.** Before 1962 Horizons uses the IAU 1976 one, which drifts from IAU 2006 by 0.30″ per century. From 1962 on it adds the measured motion of the pole, and there the mean offset of the Sun is 0.01″.
+- **UTC.** From 1962 on Horizons counts time in UTC, which in 2000 was up to 0.36 s away from UT1.
+
+## Limits
+
+- **Dates:** from 1800 to 2050. Positions are checked over that whole span; the times of events, only between 1995 and 2035. The events of Uranus and Neptune and the stations of Mercury and Venus have not been compared.
+- **What it is not for:** rising and setting times, the height of a body at a given place, navigation, or eclipses, occultations and transit contacts to the second. Official ephemerides such as JPL Horizons are there for that.
+
+| What is missing | What difference it makes |
+|---|---|
+| Refraction by the air | About 34′ near the horizon |
+| Place of the observer (parallax) | Everything is computed from the centre of the Earth: up to 9″ for the Sun, 24″ for Mars and 33″ for Venus |
+| Bending of light by the Sun | Up to 1.75″ next to the Sun's edge; under 0.1″ more than 5° away from it |
+| Terms of VSOP87 left out | Up to 1.2″ as seen from the Sun, for Mercury; already counted in the errors above |
+| Future rotation of the Earth | ΔT can only be predicted: an error of 10 s moves the equation of time by 0.03 s |
+
+## Tests
 
 ```text
 pnpm install
-pnpm test        # validacion.mjs + smoke-test.cjs + ESLint, html-validate and Stylelint
+pnpm test        # build-vsop87.mjs --check + validacion.mjs + smoke-test.cjs + ESLint, html-validate and Stylelint
 ```
 
 Pull requests also run Lighthouse CI, which fails below the thresholds in `.lighthouserc.json`.
@@ -83,18 +104,21 @@ flowchart TB
     html["index.html · es/index.html"] --> lang["lang.js<br/>language choice"]
     html --> scripts["scripts.js<br/>simulations, controls, I18N"]
     scripts --> astro["astro.js<br/>orbital engine"]
+    astro --> vsop["vsop87.js<br/>planetary series"]
   end
   subgraph checks["Checks (CI)"]
     val["validacion.mjs"] --> astro
     val --> data["data/horizons.json"]
     smoke["smoke-test.cjs"] --> scripts
   end
+  build["tools/build-vsop87.mjs"] -->|astronomia (npm)| vsop
   tool["tools/fetch-horizons.mjs"] -->|JPL Horizons API| data
 ```
 
 | File | Contents |
 |---|---|
-| `astro.js` | Orbital engine (about 350 lines, no dependencies) |
+| `astro.js` | Orbital engine, no dependencies |
+| `vsop87.js`, `tools/build-vsop87.mjs` | VSOP87 coefficients and the tool that generates them |
 | `scripts.js` | Simulations, timeline controls and interface; interface strings in `I18N` |
 | `index.html`, `es/index.html`, `styles.css` | Content in English and in Spanish, and styles |
 | `lang.js` | Picks the language (see [Languages](#languages)) |
@@ -120,7 +144,7 @@ The analemma is a classic subject and there are other open-source tools about it
 | [benlansdell/analemma](https://github.com/benlansdell/analemma) (three.js, 2023) | 3D solar system to explore the equation of time |
 | [russellgoyder/analemma](https://github.com/russellgoyder/analemma) (Python, 2023) | Package for analemmas and sundials on Earth or any planet |
 
-What sets this one apart: an ephemeris pipeline (IAU precession and nutation, light-time, aberration, the Moon) checked against JPL Horizons on every push, real dates from 1800 to 2050, and the retrograde loops and the pentagram of Venus, which none of the projects above covers.
+This project adds the retrograde loops and the pentagram of Venus, which none of the projects above covers, and uses real dates from 1800 to 2050. The calculation includes the perturbations between planets, IAU precession and nutation, light-time and aberration, and is compared with JPL Horizons on every push.
 
 ## Credits
 

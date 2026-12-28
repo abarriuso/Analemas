@@ -11,15 +11,17 @@
   "license": "MIT",
   "scripts": {
     "validate": "node validacion.mjs",
+    "check:vsop87": "node tools/build-vsop87.mjs --check",
     "smoke": "node smoke-test.cjs",
-    "lint:js": "eslint astro.js scripts.js lang.js validacion.mjs smoke-test.cjs tools",
+    "lint:js": "eslint vsop87.js astro.js scripts.js lang.js validacion.mjs smoke-test.cjs tools",
     "lint:html": "html-validate index.html es/index.html",
     "lint:css": "stylelint styles.css",
     "lint": "pnpm lint:js && pnpm lint:html && pnpm lint:css",
-    "test": "pnpm validate && pnpm smoke && pnpm lint"
+    "test": "pnpm check:vsop87 && pnpm validate && pnpm smoke && pnpm lint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "astronomia": "4.3.1",
     "eslint": "^10.12.0",
     "html-validate": "^11.16.2",
     "stylelint": "^17.16.0",

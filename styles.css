@@ -114,6 +114,7 @@ a:hover {
 .noscript {
   position: relative;
   z-index: 1;
+  margin-top: var(--nav-h);
   padding: 1rem;
   text-align: center;
   background: var(--bg2);
@@ -962,6 +963,21 @@ code {
   font-size: 0.85rem;
 }
 
+/* Tables of prose: they wrap instead of scrolling sideways. */
+.dtable-text {
+  min-width: 0;
+}
+
+.dtable.dtable-text td:first-child {
+  width: 34%;
+  white-space: normal;
+}
+
+/* Room for the notes column: the table scrolls sideways on narrow screens. */
+.dtable-wide {
+  min-width: 900px;
+}
+
 .dtable caption {
   padding-bottom: 0.6rem;
   font-family: var(--mono);
@@ -1165,7 +1181,61 @@ footer {
   }
 }
 
+/* Touch screens: controls big enough for a finger. */
+@media (pointer: coarse) {
+  .ctoolbar button,
+  .pbtn,
+  .evbar button,
+  .seg button,
+  .ctoolbar input[type="number"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ctoolbar input[type="range"],
+  .chk {
+    min-height: 44px;
+  }
+
+  .chk input {
+    width: 22px;
+    height: 22px;
+  }
+}
+
 @media print {
+  :root {
+    color-scheme: light;
+
+    --bg: #fff;
+    --bg1: #fff;
+    --bg2: #fff;
+    --ink: #111;
+    --ink2: #333;
+    --ink3: #555;
+    --line: #ddd;
+    --line2: #ccc;
+    --line3: #999;
+    --acc: #8a5a00;
+    --acc2: #7a4f00;
+    --cool: #3d5a8a;
+    --alert: #b3261e;
+    --earth: #2f5fc4;
+  }
+
+  .fline {
+    white-space: normal;
+  }
+
+  .fbox,
+  .dtable-wrap {
+    overflow: visible;
+  }
+
+  .dtable-wide {
+    min-width: 0;
+  }
+
   nav,
   canvas,
   .ctoolbar,

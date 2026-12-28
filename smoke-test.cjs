@@ -1,6 +1,6 @@
-// Loads astro.js + scripts.js on a minimal DOM, brings every simulation into
-// view, runs frames and works every control (timeline, year, planets, events,
-// views), once per language (index.html in English, es/index.html in Spanish)
+// Loads vsop87.js + astro.js + scripts.js on a minimal DOM, brings every
+// simulation into view, runs frames and works every control (timeline, year,
+// planets, events, views), once per language (index.html in English, es/index.html in Spanish)
 // and once more per language with prefers-reduced-motion.
 // Fails if anything throws or a readout is left empty.
 //   node smoke-test.cjs
@@ -15,7 +15,7 @@ const ctx2d = new Proxy({ measureText: () => ({ width: 40 }) }, {
   get: (t, k) => (k in t ? t[k] : noop),
   set: () => true
 });
-const sources = ['astro.js', 'scripts.js'].map(f => [f, fs.readFileSync(path.join(__dirname, f), 'utf8')]);
+const sources = ['vsop87.js', 'astro.js', 'scripts.js'].map(f => [f, fs.readFileSync(path.join(__dirname, f), 'utf8')]);
 
 function smoke(lang, { reducedMotion = false, now = null } = {}) {
   const elements = new Map();

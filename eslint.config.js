@@ -10,7 +10,7 @@ const browser = {
 export default [
   js.configs.recommended,
   {
-    files: ['astro.js', 'scripts.js'],
+    files: ['vsop87.js', 'astro.js', 'scripts.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: browser }
   },
   {

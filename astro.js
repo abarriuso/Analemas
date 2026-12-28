@@ -1,25 +1,33 @@
 // Orbital engine shared by the page (scripts.js) and the validation
-// (validacion.mjs). Classic script with no dependencies: it exposes
-// globalThis.Astro so that index.html also works opened from file://.
+// (validacion.mjs). Classic script with no dependencies other than the
+// coefficients in vsop87.js, loaded before it: it exposes globalThis.Astro so
+// that index.html also works opened from file://.
 //
-// Time argument: d = days since J2000.0 (JD 2451545.0, TT). ΔT = TT − UT1
-// is neglected (≤ 70 s over 1800–2050: < 0.2 s in the equation of time).
+// Time argument: d = days since J2000.0 (JD 2451545.0) in Terrestrial Time.
+// The equation of time also needs Universal Time, which it gets from deltaT().
 //
 // Pipeline for an apparent geocentric place:
-//   Keplerian elements (JPL, 1800–2050) → Kepler's equation → heliocentric
-//   J2000 ecliptic → minus Earth (EMB corrected for the Moon), light-time →
-//   annual aberration → J2000 equator → IAU 2006 precession → IAU 1980
-//   nutation → true equator and equinox of date (α, δ) and true ecliptic (λ, β).
+//   VSOP87B series → heliocentric J2000 ecliptic → minus the Earth,
+//   light-time → annual aberration → J2000 equator → IAU 2006 precession →
+//   IAU 1980 nutation → true equator and equinox of date (α, δ) and true
+//   ecliptic (λ, β).
 (function (root) {
   'use strict';
 
+  const { VSOP87 } = root;
   const TAU = Math.PI * 2;
   const DEG = Math.PI / 180;
   const ARCSEC = DEG / 3600;
-  const J2000 = 2451545.0;
   const C_AU_DAY = 173.1446326742403; // speed of light, au per day
-  const EPS0 = 84381.406 * ARCSEC;    // obliquity of the ecliptic at J2000.0 (IAU 2006)
+  const DAYS_PER_CENTURY = 36525;
+  const DAYS_PER_MILLENNIUM = 365250;
 
+  const wrapPi = x => x - TAU * Math.round(x / TAU);
+
+  // ── Mean orbits ──────────────────────────────────────────────────────────
+  // Positions never come from here: these ellipses serve to draw the orbits,
+  // for the mean periods and to split the equation of time into its two effects.
+  //
   // Keplerian elements and their rates per Julian century with respect to the
   // mean ecliptic and equinox of J2000, valid 1800–2050 (Standish & Williams,
   // JPL Solar System Dynamics, "Approximate positions of the planets", table 1).
@@ -45,53 +53,22 @@
   };
   const PLANET_IDS = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 
-  // Validity of table 1: 1800-01-01 to 2050-12-31 (days since J2000.0).
+  // Range offered by the page, the one validated: 1800-01-01 to 2050-12-31.
+  // It is also that of table 1 (days since J2000.0).
   const RANGE = { from: -73048.5, to: 18627 };
 
   // Mean periods from the mean-longitude rates (days).
-  const period = id => 36525 * 360 / ELEMENTS[id][1][3];
+  const period = id => DAYS_PER_CENTURY * 360 / ELEMENTS[id][1][3];
   const synodic = id => 1 / Math.abs(1 / period(id) - 1 / period('earth'));
 
   // Elements at day d (angles in rad).
   function elements(id, d) {
-    const [e0, r] = ELEMENTS[id], T = d / 36525;
+    const [e0, r] = ELEMENTS[id], T = d / DAYS_PER_CENTURY;
     const v = e0.map((x, k) => x + r[k] * T);
     return { a: v[0], e: v[1], i: v[2] * DEG, L: v[3] * DEG, peri: v[4] * DEG, node: v[5] * DEG };
   }
 
-  // Kepler's equation M = E − e·sin E by Newton-Raphson (|ΔE| < 1e-12).
-  function keplerE(M, e) {
-    let E = M + e * Math.sin(M);
-    for (let k = 0; k < 15; k++) {
-      const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-      E -= dE;
-      if (Math.abs(dE) < 1e-12) break;
-    }
-    return E;
-  }
-
-  const wrapPi = x => x - TAU * Math.round(x / TAU);
-
-  // Heliocentric position (au) in the J2000 ecliptic, +x towards the equinox.
-  // For "earth" this is the Earth–Moon barycentre.
-  function helio(id, d) {
-    const el = elements(id, d);
-    const M = wrapPi(el.L - el.peri);
-    const E = keplerE(M, el.e);
-    const xp = el.a * (Math.cos(E) - el.e);
-    const yp = el.a * Math.sqrt(1 - el.e * el.e) * Math.sin(E);
-    const w = el.peri - el.node;
-    const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(el.node), sO = Math.sin(el.node);
-    const ci = Math.cos(el.i), si = Math.sin(el.i);
-    return {
-      x: (cw * cO - sw * sO * ci) * xp + (-sw * cO - cw * sO * ci) * yp,
-      y: (cw * sO + sw * cO * ci) * xp + (-sw * sO + cw * cO * ci) * yp,
-      z: (sw * si) * xp + (cw * si) * yp,
-      M, E, el
-    };
-  }
-
-  // Points of the osculating ellipse of `id` at day d (for orbit drawings).
+  // Points of the mean ellipse of `id` at day d (for orbit drawings).
   function orbit(id, d, n) {
     const el = elements(id, d), pts = [];
     const w = el.peri - el.node, b = el.a * Math.sqrt(1 - el.e * el.e);
@@ -105,27 +82,76 @@
     return pts;
   }
 
-  // ── Moon: displacement of the geocentre from the EMB ─────────────────────
-  // Main periodic terms of the lunar theory (Meeus, 1998, chap. 47): enough
-  // for the 4 700 km EMB → geocentre offset (error < 1 %, i.e. < 50 km).
-  const EMRAT1 = 1 / (1 + 81.30056); // M_moon / (M_earth + M_moon)
-  function moonOffset(d, pA) {
-    const T = d / 36525;
-    const Lp = DEG * (218.3164477 + 481267.88123421 * T);
-    const D = DEG * (297.8501921 + 445267.1114034 * T);
-    const M = DEG * (357.5291092 + 35999.0502909 * T);
-    const Mp = DEG * (134.9633964 + 477198.8675055 * T);
-    const F = DEG * (93.2720950 + 483202.0175233 * T);
-    const lon = Lp + DEG * (6.288774 * Math.sin(Mp) + 1.274027 * Math.sin(2 * D - Mp) +
-      0.658314 * Math.sin(2 * D) + 0.213618 * Math.sin(2 * Mp) - 0.185116 * Math.sin(M) -
-      0.114332 * Math.sin(2 * F) + 0.058793 * Math.sin(2 * D - 2 * Mp) +
-      0.057066 * Math.sin(2 * D - M - Mp) + 0.053322 * Math.sin(2 * D + Mp)) - pA;
-    const lat = DEG * (5.128122 * Math.sin(F) + 0.280602 * Math.sin(Mp + F) +
-      0.277693 * Math.sin(Mp - F) + 0.173237 * Math.sin(2 * D - F));
-    const r = (385000.56 - 20905.355 * Math.cos(Mp) - 3699.111 * Math.cos(2 * D - Mp) -
-      2955.968 * Math.cos(2 * D) - 569.925 * Math.cos(2 * Mp)) / 149597870.7;
-    const k = -EMRAT1 * r;
-    return { x: k * Math.cos(lat) * Math.cos(lon), y: k * Math.cos(lat) * Math.sin(lon), z: k * Math.sin(lat) };
+  // ── Heliocentric positions (VSOP87B) ─────────────────────────────────────
+  // Coefficients of one planet as typed arrays, amplitudes in rad or au.
+  function unpack(planet) {
+    const terms = list => Float64Array.from(list, (x, k) => k % 3 ? x : x * VSOP87.amplitudeUnit);
+    return { L: planet.L.map(terms), B: planet.B.map(terms), R: planet.R.map(terms) };
+  }
+  const SERIES = Object.fromEntries(['earth', ...PLANET_IDS].map(id => [id, unpack(VSOP87[id])]));
+
+  // Σ a·cos(b + c·T) over one list a, b, c, a, b, c…
+  function sumTerms(terms, T) {
+    let sum = 0;
+    for (let k = 0; k < terms.length; k += 3) sum += terms[k] * Math.cos(terms[k + 1] + terms[k + 2] * T);
+    return sum;
+  }
+
+  // Coordinate Σₙ Tⁿ·(sum of terms n), T in millennia since J2000.0.
+  const coordinate = (powers, T) => powers.reduceRight((acc, terms) => acc * T + sumTerms(terms, T), 0);
+
+  function spherical(id, d) {
+    const { L, B, R } = SERIES[id], T = d / DAYS_PER_MILLENNIUM;
+    return { lon: coordinate(L, T), lat: coordinate(B, T), r: coordinate(R, T) };
+  }
+
+  function toRectangular({ lon, lat, r }) {
+    const inPlane = r * Math.cos(lat);
+    return { x: inPlane * Math.cos(lon), y: inPlane * Math.sin(lon), z: r * Math.sin(lat) };
+  }
+
+  // Heliocentric position (au) in the J2000 ecliptic, +x towards the equinox.
+  // "earth" is the centre of the Earth, not the Earth–Moon barycentre.
+  const heliocentric = (id, d) => toRectangular(spherical(id, d));
+
+  // Series of dL/dT, dB/dT or dR/dT for the Earth, derived term by term:
+  // a·cos(b + cT) → a·c·cos(b + π/2 + cT). Only the aberration uses them, so
+  // terms slower than 10⁻⁵ of the orbital speed (0.0002″ each) are left out.
+  // The factors T¹, T²… are taken as constant: they change too slowly to count.
+  const SLOWEST_RATE = 1e-5 * TAU * 1000;
+  function rateSeries(powers) {
+    return powers.map(terms => {
+      const rates = [];
+      for (let k = 0; k < terms.length; k += 3) {
+        const [a, b, c] = terms.subarray(k, k + 3);
+        if (a * c >= SLOWEST_RATE) rates.push(a * c, b + Math.PI / 2, c);
+      }
+      return Float64Array.from(rates);
+    });
+  }
+  const EARTH_RATES = { L: rateSeries(SERIES.earth.L), B: rateSeries(SERIES.earth.B), R: rateSeries(SERIES.earth.R) };
+  // The mean motion is the only secular term that counts: L₁, its first entry.
+  const EARTH_MEAN_MOTION = SERIES.earth.L[1][0];
+
+  // Heliocentric velocity of the Earth (au/day) at day d, given its spherical
+  // coordinates s and its position p.
+  function earthVelocity(d, s, p) {
+    const T = d / DAYS_PER_MILLENNIUM;
+    const lonRate = (EARTH_MEAN_MOTION + coordinate(EARTH_RATES.L, T)) / DAYS_PER_MILLENNIUM;
+    const latRate = coordinate(EARTH_RATES.B, T) / DAYS_PER_MILLENNIUM;
+    const stretch = coordinate(EARTH_RATES.R, T) / DAYS_PER_MILLENNIUM / s.r;
+    const polar = p.z * latRate;
+    return [
+      p.x * stretch - polar * Math.cos(s.lon) - p.y * lonRate,
+      p.y * stretch - polar * Math.sin(s.lon) + p.x * lonRate,
+      p.z * stretch + s.r * Math.cos(s.lat) * latRate
+    ];
+  }
+
+  // The Earth at day d: its position and its velocity v.
+  function earthState(d) {
+    const s = spherical('earth', d), p = toRectangular(s);
+    return { ...p, v: earthVelocity(d, s, p) };
   }
 
   // ── Nutation IAU 1980, 106 terms (ERFA nut80.c) ──────────────────────────
@@ -199,42 +225,38 @@
   const mul = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
   const apply = (A, v) => [0, 1, 2].map(i => A[i][0] * v[0] + A[i][1] * v[1] + A[i][2] * v[2]);
 
+  // VSOP87 ecliptic and equinox → FK5 equator and equinox, both J2000: the
+  // matrix published with the theory. Besides the obliquity it turns the
+  // equinox by 0.099″, an offset the comparison with Horizons shows as well.
+  const ECLIPTIC_TO_EQUATOR = [
+    [1.000000000000, 0.000000440360, -0.000000190919],
+    [-0.000000479966, 0.917482137087, -0.397776982902],
+    [0.000000000000, 0.397776982902, 0.917482137087]
+  ];
+
   // Reference frame at day d:
-  //   epsA: mean obliquity, eps: true obliquity, dpsi/deps: nutation,
-  //   pA: general precession in longitude (IAU 2006, Capitaine et al. 2003),
+  //   epsA: mean obliquity, eps: true obliquity, dpsi: nutation in longitude,
   //   Q: matrix J2000 ecliptic → true equator and equinox of date.
+  // Precession: IAU 2006 (Capitaine et al., 2003).
   const frameCache = new Map();
   function frame(d) {
     const key = Math.round(d * 1e4);
     const hit = frameCache.get(key);
     if (hit) return hit;
-    const t = d / 36525;
+    const t = d / DAYS_PER_CENTURY;
     const poly = c => c.reduceRight((acc, x) => acc * t + x, 0) * ARCSEC;
     const zetaA = poly([2.650545, 2306.083227, 0.2988499, 0.01801828, -0.000005971, -0.0000003173]);
     const zA = poly([-2.650545, 2306.077181, 1.0927348, 0.01826837, -0.000028596, -0.0000002904]);
     const thetaA = poly([0, 2004.191903, -0.4294934, -0.04182264, -0.000007089, -0.0000001274]);
     const epsA = poly([84381.406, -46.836769, -0.0001831, 0.00200340, -0.000000576, -0.0000000434]);
-    const pA = poly([0, 5028.796195, 1.1054348, 0.00007964, -0.000023857, -0.0000000383]);
     const { dpsi, deps } = nutation(t);
     const eps = epsA + deps;
     const P = mul(R3(-zA), mul(R2(thetaA), R3(-zetaA)));
     const N = mul(R1(-eps), mul(R3(-dpsi), R1(epsA)));
-    const f = { epsA, eps, dpsi, deps, pA, Q: mul(N, mul(P, R1(-EPS0))) };
+    const f = { epsA, eps, dpsi, Q: mul(N, mul(P, ECLIPTIC_TO_EQUATOR)) };
     if (frameCache.size > 20000) frameCache.clear();
     frameCache.set(key, f);
     return f;
-  }
-
-  // Geocentre (not the EMB) in the J2000 ecliptic.
-  function earth(d, f) {
-    const p = helio('earth', d), m = moonOffset(d, (f || frame(d)).pA);
-    return { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z, M: p.M, el: p.el };
-  }
-
-  // Heliocentric velocity of the EMB (au/day), by central differences.
-  function earthVel(d) {
-    const h = 0.05, a = helio('earth', d - h), b = helio('earth', d + h);
-    return [(b.x - a.x) / (2 * h), (b.y - a.y) / (2 * h), (b.z - a.z) / (2 * h)];
   }
 
   // Apparent place of a geocentric J2000-ecliptic vector g seen by an
@@ -257,105 +279,143 @@
     };
   }
 
-  // Apparent geocentric Sun at day d.
-  //   eqTime: equation of time (rad; > 0 → the true Sun is ahead of the mean
-  //   Sun), from its definition E = GHA(true Sun) − (UT − 12 h), with the
-  //   Earth rotation angle and the IAU 2006 sidereal-time polynomial.
-  //   exc, obl: the classic series split (Meeus, 1998, chap. 28), kept to show
-  //   the two physical effects; exc + obl agrees with eqTime to < 1 s.
-  function sun(d) {
-    const f = frame(d), pe = earth(d, f);
-    const s = place([-pe.x, -pe.y, -pe.z], earthVel(d), f);
-    const t = d / 36525;
-    const gmstPoly = (0.014506 + (4612.156534 + (1.3915817 + (-0.00000044 +
+  // ── Equation of time ─────────────────────────────────────────────────────
+  // ΔT = TT − UT1 (s) on 1 January of 1800, 1810… 2060, interpolated in
+  // between: USNO data up to 2020, predictions from 2030 (USNO, and Espenak &
+  // Meeus, 2006, for the last two), as compiled in the npm package astronomia.
+  const DELTA_T = [12.6, 11.2, 11.1, 8.0, 6.2, 6.5, 7.3, 1.0, -5.4, -5.9, -2.7, 10.4, 21.4, 24.0,
+    24.4, 29.1, 33.1, 40.2, 50.5, 56.9, 63.8, 66.1, 69.4, 69.9, 84.7, 93.0, 113.7];
+  function deltaT(d) {
+    const decade = Math.max(0, Math.min(DELTA_T.length - 1, 20 + d / 3652.5));
+    const k = Math.min(Math.floor(decade), DELTA_T.length - 2);
+    return DELTA_T[k] + (decade - k) * (DELTA_T[k + 1] - DELTA_T[k]);
+  }
+
+  // Greenwich sidereal time minus mean solar time since noon, at day d: the
+  // right ascension of the mean Sun. Earth rotation angle (in UT1) plus the
+  // IAU 2006 sidereal-time polynomial (Petit & Luzum, 2010, eq. 5.32).
+  function meanSunRA(d) {
+    const t = d / DAYS_PER_CENTURY, ut = d - deltaT(d) / 86400;
+    const precession = (0.014506 + (4612.156534 + (1.3915817 + (-0.00000044 +
       (-0.000029956 - 0.0000000368 * t) * t) * t) * t) * t) * ARCSEC;
-    // ERA − 2π·(mean solar time since noon) reduces to the mean Sun's RA.
-    const meanSun = TAU * ((0.7790572732640 + 0.00273781191135448 * d) % 1) + gmstPoly;
-    const eqTime = wrapPi(meanSun + f.dpsi * Math.cos(f.epsA) - s.ra);
-    const e = pe.el.e, M = pe.M, y = Math.tan(f.eps / 2) ** 2, lam = s.lon;
-    const exc = -(2 * e - e ** 3 / 4) * Math.sin(M) - (5 / 4) * e * e * Math.sin(2 * M) - (13 / 12) * e ** 3 * Math.sin(3 * M);
-    const obl = y * Math.sin(2 * lam) - (y * y / 2) * Math.sin(4 * lam) + (y ** 3 / 3) * Math.sin(6 * lam);
-    return { ra: s.ra, dec: s.dec, lon: s.lon, dist: s.dist, decl: s.dec, eqTime, exc, obl, M, eps: f.eps };
+    return TAU * ((0.7790572732640 + 0.00273781191135448 * ut) % 1) + precession;
+  }
+
+  // Classic series of the equation of time (Meeus, 1998, chap. 28), kept to
+  // show its two causes apart: exc, the eccentricity of the orbit, and obl, the
+  // obliquity of the ecliptic. λ and ε are those of date.
+  function eccentricityAndObliquity(d, lon, eps) {
+    const { e, L, peri } = elements('earth', d), M = L - peri, y = Math.tan(eps / 2) ** 2;
+    return {
+      exc: -(2 * e - e ** 3 / 4) * Math.sin(M) - (5 / 4) * e * e * Math.sin(2 * M) - (13 / 12) * e ** 3 * Math.sin(3 * M),
+      obl: y * Math.sin(2 * lon) - (y * y / 2) * Math.sin(4 * lon) + (y ** 3 / 3) * Math.sin(6 * lon)
+    };
+  }
+
+  // ── Apparent places ──────────────────────────────────────────────────────
+  const sunPlace = (earth, f) => place([-earth.x, -earth.y, -earth.z], earth.v, f);
+
+  // Apparent geocentric Sun at day d: ra, dec, lon, lat, dist and
+  //   eqTime: equation of time (rad; > 0 → the true Sun is ahead of the mean
+  //   Sun), from its definition E = GHA(true Sun) − (UT − 12 h);
+  //   exc, obl: its two terms in the classic series.
+  function sun(d) {
+    const f = frame(d), s = sunPlace(earthState(d), f);
+    const equinoxes = f.dpsi * Math.cos(f.epsA);
+    return {
+      ...s,
+      eqTime: wrapPi(meanSunRA(d) + equinoxes - s.ra),
+      ...eccentricityAndObliquity(d, s.lon, f.eps)
+    };
+  }
+
+  // Where planet `id` was when the light that reaches the Earth at day d left
+  // it. One correction is enough: a second one would move no planet by 0.02″.
+  function planetSeenFrom(earth, id, d) {
+    const now = heliocentric(id, d);
+    const lightTime = Math.hypot(now.x - earth.x, now.y - earth.y, now.z - earth.z) / C_AU_DAY;
+    return heliocentric(id, d - lightTime);
+  }
+
+  // Angle between two directions given by longitude and latitude.
+  function separation(a, b) {
+    const cos = Math.cos(a.lat) * Math.cos(b.lat) * Math.cos(a.lon - b.lon) + Math.sin(a.lat) * Math.sin(b.lat);
+    return Math.acos(Math.max(-1, Math.min(1, cos)));
   }
 
   // Apparent geocentric position of a planet at day d (light-time corrected).
   //   ra, dec: true equator of date;  lon, lat: true ecliptic of date (rad)
   //   dist: au;  elong: elongation (°);  east: east of the Sun;
-  //   inferior: closer than the Sun;  sunLon, sunRa: apparent Sun (rad)
+  //   inferior: closer than the Sun;  sunLon: apparent Sun (rad)
   //   helio / earthPos: heliocentric J2000 positions used (for drawings)
   function geo(id, d) {
-    const f = frame(d), pe = earth(d, f), v = earthVel(d);
-    let tau = 0, pp, g;
-    for (let k = 0; k < 3; k++) {
-      pp = helio(id, d - tau);
-      g = [pp.x - pe.x, pp.y - pe.y, pp.z - pe.z];
-      tau = Math.hypot(g[0], g[1], g[2]) / C_AU_DAY;
-    }
-    const p = place(g, v, f);
-    const s = place([-pe.x, -pe.y, -pe.z], v, f);
-    const cosEl = Math.cos(p.lat) * Math.cos(s.lat) * Math.cos(p.lon - s.lon) + Math.sin(p.lat) * Math.sin(s.lat);
-    return Object.assign(p, {
-      sunLon: s.lon, sunRa: s.ra,
-      elong: Math.acos(Math.max(-1, Math.min(1, cosEl))) / DEG,
+    const f = frame(d), earth = earthState(d), planet = planetSeenFrom(earth, id, d);
+    const p = place([planet.x - earth.x, planet.y - earth.y, planet.z - earth.z], earth.v, f);
+    const s = sunPlace(earth, f);
+    return {
+      ...p,
+      sunLon: s.lon,
+      elong: separation(p, s) / DEG,
       east: wrapPi(p.lon - s.lon) > 0,
       inferior: p.dist < s.dist,
-      helio: pp, earthPos: pe
-    });
+      helio: planet, earthPos: earth
+    };
   }
 
   // ── Event search ─────────────────────────────────────────────────────────
-  // Root of f in [a, b] by bisection (f(a), f(b) with opposite signs).
-  function bisect(fn, a, b, tol) {
-    let fa = fn(a);
-    while (b - a > tol) {
-      const m = (a + b) / 2, fm = fn(m);
-      if ((fm < 0) === (fa < 0)) { a = m; fa = fm; } else b = m;
+  const ROOT_TOLERANCE = 1e-5; // days: about a second
+
+  // Root of fn between a and b, where it takes opposite signs: false position,
+  // halving the value kept at an end that does not move (Illinois rule).
+  function findRoot(fn, a, b, fa, fb) {
+    let last = Infinity;
+    for (let k = 0; k < 60; k++) {
+      const x = (a * fb - b * fa) / (fb - fa), fx = fn(x);
+      if (Math.abs(x - last) < ROOT_TOLERANCE || fx === 0) return x;
+      last = x;
+      if ((fx < 0) === (fb < 0)) fa /= 2; else { a = b; fa = fb; }
+      b = x; fb = fx;
     }
-    return (a + b) / 2;
+    return b;
   }
 
-  // Days in [from, to] where g(d) (an angle) crosses zero upwards or downwards,
-  // sampled every `step` days and refined to ~1 minute.
-  function crossings(g, from, to, step) {
-    const out = [];
-    let a = from, ga = g(a);
-    for (let b = from + step; b <= to; b += step) {
-      const gb = g(b);
-      if ((ga < 0) !== (gb < 0) && Math.abs(gb - ga) < Math.PI) out.push(bisect(g, a, b, 1e-3));
-      a = b; ga = gb;
+  // Days in [from, to] where fn (an angle) crosses zero, sampled every `step`
+  // days. The jump from +180° to −180° is not a crossing.
+  function crossings(fn, from, to, step) {
+    const found = [];
+    let a = from, fa = fn(a);
+    while (a < to) {
+      const b = Math.min(a + step, to), fb = fn(b);
+      if ((fa < 0) !== (fb < 0) && Math.abs(fb - fa) < Math.PI) found.push(findRoot(fn, a, b, fa, fb));
+      a = b; fa = fb;
     }
-    return out;
+    return found;
   }
 
-  // Conjunctions in ecliptic longitude (λ − λ☉ = 0) of an inner planet with
-  // the Sun, keeping the inferior ones (planet between the Earth and the Sun).
-  function inferiorConjunctions(id, from, to, step) {
-    return crossings(d => { const g = geo(id, d); return wrapPi(g.lon - g.sunLon); }, from, to, step || 2)
-      .map(day => Object.assign({ day }, geo(id, day)))
-      .filter(c => c.inferior);
+  // Sampling step for the events of a planet: a 25th of its synodic period is
+  // shorter than any gap between two of them (the tightest are the two stations
+  // of Mercury, 20 days apart, sampled every 4.6).
+  const eventStep = id => synodic(id) / 25;
+  const eventAt = (id, day) => ({ day, ...geo(id, day) });
+
+  // Days in [from, to] when a planet is `angle` away from the Sun in longitude.
+  function alignments(id, from, to, angle) {
+    const offset = d => { const g = geo(id, d); return wrapPi(g.lon - g.sunLon - angle); };
+    return crossings(offset, from, to, eventStep(id)).map(day => eventAt(id, day));
   }
 
-  // Oppositions (λ − λ☉ = 180°) of an outer planet.
-  function oppositions(id, from, to, step) {
-    return crossings(d => { const g = geo(id, d); return wrapPi(g.lon - g.sunLon - Math.PI); }, from, to, step || 4)
-      .map(day => Object.assign({ day }, geo(id, day)));
-  }
+  // Conjunctions of an inner planet with the Sun, keeping the inferior ones
+  // (planet between the Earth and the Sun).
+  const inferiorConjunctions = (id, from, to) => alignments(id, from, to, 0).filter(c => c.inferior);
+
+  const oppositions = (id, from, to) => alignments(id, from, to, Math.PI);
 
   // Stationary points in longitude (dλ/dt = 0) in [from, to]: type 'retro'
   // where retrograde motion begins, 'direct' where it ends.
-  function stations(id, from, to, step) {
-    const rate = d => wrapPi(geo(id, d + 0.05).lon - geo(id, d - 0.05).lon);
-    let a = from, ra = rate(a);
-    const out = [];
-    for (let b = from + (step || 1); b <= to; b += step || 1) {
-      const rb = rate(b);
-      if ((ra < 0) !== (rb < 0)) {
-        const day = bisect(rate, a, b, 1e-3);
-        out.push(Object.assign({ day, type: rb < 0 ? 'retro' : 'direct' }, geo(id, day)));
-      }
-      a = b; ra = rb;
-    }
-    return out;
+  function stations(id, from, to) {
+    const advance = d => wrapPi(geo(id, d + 0.05).lon - geo(id, d - 0.05).lon);
+    return crossings(advance, from, to, eventStep(id))
+      .map(day => ({ type: advance(day + 1) < 0 ? 'retro' : 'direct', ...eventAt(id, day) }));
   }
 
   // ── Calendar ─────────────────────────────────────────────────────────────
@@ -364,8 +424,8 @@
   const fromDate = (y, m, day) => (Date.UTC(y, m - 1, day, 12) - MS_J2000) / 864e5;
 
   root.Astro = {
-    TAU, DEG, ARCSEC, J2000, RANGE, PLANET_IDS, ELEMENTS,
-    elements, period, synodic, keplerE, helio, orbit, earth, frame, nutation,
+    TAU, DEG, RANGE, PLANET_IDS,
+    elements, synodic, orbit, heliocentric, earthState, frame, nutation, deltaT,
     sun, geo, inferiorConjunctions, oppositions, stations, crossings, wrapPi,
     toDate, fromDate
   };
