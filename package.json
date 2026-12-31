@@ -13,11 +13,12 @@
     "validate": "node validacion.mjs",
     "check:vsop87": "node tools/build-vsop87.mjs --check",
     "smoke": "node smoke-test.cjs",
-    "lint:js": "eslint vsop87.js astro.js scripts.js lang.js validacion.mjs smoke-test.cjs tools",
+    "unit": "node --test \"tests/*.test.mjs\"",
+    "lint:js": "eslint vsop87.js astro.js scripts.js lang.js validacion.mjs smoke-test.cjs tools tests",
     "lint:html": "html-validate index.html es/index.html",
     "lint:css": "stylelint styles.css",
     "lint": "pnpm lint:js && pnpm lint:html && pnpm lint:css",
-    "test": "pnpm check:vsop87 && pnpm validate && pnpm smoke && pnpm lint"
+    "test": "pnpm check:vsop87 && pnpm validate && pnpm unit && pnpm smoke && pnpm lint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
