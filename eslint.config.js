@@ -21,7 +21,7 @@ export default [
     }
   },
   {
-    files: ['validacion.mjs', 'tools/*.mjs'],
+    files: ['validacion.mjs', 'tools/*.mjs', 'tests/*.mjs'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { console: 'readonly', process: 'readonly', URL: 'readonly', URLSearchParams: 'readonly', fetch: 'readonly' } }
   },
   {
